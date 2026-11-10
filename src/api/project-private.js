@@ -97,6 +97,13 @@ class ProjectPrivateClient {
     })
   }
 
+  imagesGenerations(endpointToken, payload) {
+    return this._request(endpointToken, 'post', '/images/generations', {
+      data: payload,
+      timeout: CHAT_TIMEOUT_MS,
+    })
+  }
+
   async createInferenceTask(endpointToken, payload) {
     const body = await this._request(endpointToken, 'post', '/inference_tasks', {
       data: payload,

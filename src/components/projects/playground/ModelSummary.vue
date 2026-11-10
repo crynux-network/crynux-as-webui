@@ -2,8 +2,10 @@
 import { computed } from 'vue'
 import {
   formatMinVramLabel,
+  isProviderModel,
   modelQuantizationConfig,
   modelReplacedComponents,
+  modelSourceLabel,
   quantizationDisplayLabel,
 } from '@/lib/model-tags'
 
@@ -13,6 +15,10 @@ const props = defineProps({
     required: true,
   },
 })
+
+const sourceLabel = computed(() => modelSourceLabel(props.model))
+
+const provider = computed(() => isProviderModel(props.model))
 
 const quantLabel = computed(() =>
   quantizationDisplayLabel(modelQuantizationConfig(props.model)),
@@ -36,11 +42,22 @@ function componentRepoLabel(row) {
 
 <template>
   <div class="min-w-0 space-y-2.5">
+    <div class="flex flex-wrap items-center gap-2">
+      <span
+        class="inline-flex items-center rounded-md border border-border bg-muted/40 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground"
+      >
+        {{ sourceLabel }}
+      </span>
+    </div>
+
     <div class="flex items-start justify-between gap-3">
       <div class="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">
         {{ model.id }}
       </div>
-      <div class="flex shrink-0 items-start gap-3 text-right">
+      <div
+        v-if="!provider"
+        class="flex shrink-0 items-start gap-3 text-right"
+      >
         <div
           v-if="vramLabel"
           class="min-w-[3.25rem]"
@@ -63,7 +80,10 @@ function componentRepoLabel(row) {
       </div>
     </div>
 
-    <div class="flex gap-4">
+    <div
+      v-if="!provider"
+      class="flex gap-4"
+    >
       <div
         class="min-w-0"
         :class="showComponentsSection ? 'flex-1' : 'w-full'"

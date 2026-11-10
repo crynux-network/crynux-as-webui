@@ -14,6 +14,7 @@ import {
 import { appendStatusLogEntry } from '@/lib/playground-status-log'
 import {
   catalogToModelSelection,
+  isProviderModel,
   modelSelectionKey,
 } from '@/lib/model-tags'
 import ModelPicker from '@/components/projects/playground/ModelPicker.vue'
@@ -25,6 +26,10 @@ const FALLBACK_ERROR = 'Image generation failed'
 const STEPS_MIN = 1
 const STEPS_MAX = 50
 const STEPS_DEFAULT = 40
+const PROVIDER_SIZE_OPTIONS = ['1024x1024', '1536x1024', '1024x1536']
+const PROVIDER_SIZE_DEFAULT = '1024x1024'
+const PROVIDER_QUALITY_OPTIONS = ['low', 'medium', 'high']
+const PROVIDER_QUALITY_DEFAULT = 'medium'
 const FIRST_DOWNLOAD_HINT =
   'This model is not yet available on network nodes. The first request may take much longer while nodes download it.'
 
@@ -44,6 +49,8 @@ const selectedModel = ref(null)
 const prompt = ref('')
 const negativePrompt = ref('')
 const steps = ref([STEPS_DEFAULT])
+const providerSize = ref(PROVIDER_SIZE_DEFAULT)
+const providerQuality = ref(PROVIDER_QUALITY_DEFAULT)
 const loadingModels = ref(false)
 const generating = ref(false)
 const imageUrl = ref('')
@@ -86,8 +93,17 @@ function setInFlight(taskId, startedAt) {
 const showFirstDownloadHint = computed(
   () =>
     Boolean(selectedModel.value) &&
+    !isProviderModel(selectedModel.value) &&
     (selectedModel.value.isCustom ||
       Number(selectedModel.value.on_disk_node_count) === 0),
+)
+
+const selectedIsProvider = computed(() => isProviderModel(selectedModel.value))
+
+const showProviderQuality = computed(
+  () =>
+    selectedIsProvider.value &&
+    String(selectedModel.value?.owned_by || '').toLowerCase() === 'openai',
 )
 
 const canGenerate = computed(
@@ -341,6 +357,71 @@ async function resumeInFlight() {
   }
 }
 
+function buildProviderImagesPayload() {
+  const payload = {
+    model: selectedModel.value.id,
+    prompt: prompt.value.trim(),
+    n: 1,
+    size: providerSize.value || PROVIDER_SIZE_DEFAULT,
+    response_format: 'b64_json',
+  }
+  if (showProviderQuality.value) {
+    payload.quality = providerQuality.value || PROVIDER_QUALITY_DEFAULT
+  }
+  return payload
+}
+
+function providerImageDataUrl(result) {
+  const b64 = result?.data?.[0]?.b64_json
+  if (typeof b64 !== 'string' || !b64.trim()) {
+    throw new Error(FALLBACK_ERROR)
+  }
+  const format =
+    typeof result?.output_format === 'string' && result.output_format.trim()
+      ? result.output_format.trim().toLowerCase()
+      : 'png'
+  const mime =
+    format === 'jpeg' || format === 'jpg'
+      ? 'image/jpeg'
+      : format === 'webp'
+        ? 'image/webp'
+        : 'image/png'
+  return `data:${mime};base64,${b64.trim()}`
+}
+
+async function generateProviderImage(runId) {
+  const result = await projectPrivateAPI.imagesGenerations(
+    props.endpointToken,
+    buildProviderImagesPayload(),
+  )
+  if (!isRunActive(runId)) return
+  imageUrl.value = providerImageDataUrl(result)
+  recordTaskStatus({ phase: 'success' })
+  clearInFlight()
+}
+
+async function generateCrynuxImage(runId) {
+  const payload = {
+    task_type: 0,
+    task_args: JSON.stringify(buildTaskArgs()),
+  }
+  if (selectedModel.value.isCustom) {
+    payload.min_vram = selectedModel.value.min_vram
+  }
+  const created = await projectPrivateAPI.createInferenceTask(
+    props.endpointToken,
+    payload,
+  )
+  if (!isRunActive(runId)) return
+  recordTaskStatus(created)
+  const taskId = created?.id
+  if (!taskId) {
+    throw new Error('Missing task id')
+  }
+  setInFlight(Number(taskId) || taskId, requestStartedAt)
+  await runTaskLifecycle(taskId, runId)
+}
+
 async function generateImage() {
   if (!canGenerate.value) return
 
@@ -354,25 +435,11 @@ async function generateImage() {
   recordTaskStatus({ phase: 'sending' })
 
   try {
-    const payload = {
-      task_type: 0,
-      task_args: JSON.stringify(buildTaskArgs()),
+    if (isProviderModel(selectedModel.value)) {
+      await generateProviderImage(runId)
+    } else {
+      await generateCrynuxImage(runId)
     }
-    if (selectedModel.value.isCustom) {
-      payload.min_vram = selectedModel.value.min_vram
-    }
-    const created = await projectPrivateAPI.createInferenceTask(
-      props.endpointToken,
-      payload,
-    )
-    if (!isRunActive(runId)) return
-    recordTaskStatus(created)
-    const taskId = created?.id
-    if (!taskId) {
-      throw new Error('Missing task id')
-    }
-    setInFlight(Number(taskId) || taskId, requestStartedAt)
-    await runTaskLifecycle(taskId, runId)
   } catch (error) {
     if (!isRunActive(runId)) return
     console.error('Playground image generation failed', error)
@@ -383,6 +450,10 @@ async function generateImage() {
         ? 'Image generation failed. Please try again later.'
         : message,
     )
+    recordTaskStatus({
+      phase: 'failed',
+      error_message: message,
+    })
     clearInFlight()
   } finally {
     if (isRunActive(runId)) {
@@ -466,35 +537,78 @@ onUnmounted(() => {
       />
     </div>
 
-    <div class="space-y-2">
-      <Label for="playground-image-negative-prompt">Negative prompt</Label>
-      <textarea
-        id="playground-image-negative-prompt"
-        v-model="negativePrompt"
-        rows="2"
-        class="dark:bg-input/30 border-input focus-visible:border-ring focus-visible:ring-ring/50 min-h-[3.5rem] w-full resize-y rounded-lg border bg-transparent px-2.5 py-2 text-sm outline-none focus-visible:ring-3 disabled:cursor-not-allowed disabled:opacity-50"
-        placeholder="Optional"
-        :disabled="generating"
-      />
-    </div>
-
-    <div class="space-y-2">
-      <Label for="playground-image-steps">Steps</Label>
-      <div class="flex w-full items-center gap-3">
-        <span class="w-8 shrink-0 text-right text-base font-semibold tabular-nums text-primary">
-          {{ steps?.[0] ?? STEPS_DEFAULT }}
-        </span>
-        <Slider
-          id="playground-image-steps"
-          v-model="steps"
-          :min="STEPS_MIN"
-          :max="STEPS_MAX"
-          :step="1"
+    <template v-if="!selectedIsProvider">
+      <div class="space-y-2">
+        <Label for="playground-image-negative-prompt">Negative prompt</Label>
+        <textarea
+          id="playground-image-negative-prompt"
+          v-model="negativePrompt"
+          rows="2"
+          class="dark:bg-input/30 border-input focus-visible:border-ring focus-visible:ring-ring/50 min-h-[3.5rem] w-full resize-y rounded-lg border bg-transparent px-2.5 py-2 text-sm outline-none focus-visible:ring-3 disabled:cursor-not-allowed disabled:opacity-50"
+          placeholder="Optional"
           :disabled="generating"
-          class="min-w-0 flex-1"
         />
       </div>
-    </div>
+
+      <div class="space-y-2">
+        <Label for="playground-image-steps">Steps</Label>
+        <div class="flex w-full items-center gap-3">
+          <span class="w-8 shrink-0 text-right text-base font-semibold tabular-nums text-primary">
+            {{ steps?.[0] ?? STEPS_DEFAULT }}
+          </span>
+          <Slider
+            id="playground-image-steps"
+            v-model="steps"
+            :min="STEPS_MIN"
+            :max="STEPS_MAX"
+            :step="1"
+            :disabled="generating"
+            class="min-w-0 flex-1"
+          />
+        </div>
+      </div>
+    </template>
+
+    <template v-else>
+      <div class="space-y-2">
+        <Label for="playground-image-size">Size</Label>
+        <select
+          id="playground-image-size"
+          v-model="providerSize"
+          class="dark:bg-input/30 border-input focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-full max-w-xl rounded-lg border bg-transparent px-2.5 text-sm outline-none focus-visible:ring-3 disabled:cursor-not-allowed disabled:opacity-50"
+          :disabled="generating"
+        >
+          <option
+            v-for="size in PROVIDER_SIZE_OPTIONS"
+            :key="size"
+            :value="size"
+          >
+            {{ size }}
+          </option>
+        </select>
+      </div>
+
+      <div
+        v-if="showProviderQuality"
+        class="space-y-2"
+      >
+        <Label for="playground-image-quality">Quality</Label>
+        <select
+          id="playground-image-quality"
+          v-model="providerQuality"
+          class="dark:bg-input/30 border-input focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-full max-w-xl rounded-lg border bg-transparent px-2.5 text-sm outline-none focus-visible:ring-3 disabled:cursor-not-allowed disabled:opacity-50"
+          :disabled="generating"
+        >
+          <option
+            v-for="quality in PROVIDER_QUALITY_OPTIONS"
+            :key="quality"
+            :value="quality"
+          >
+            {{ quality }}
+          </option>
+        </select>
+      </div>
+    </template>
 
     <div class="space-y-2">
       <div class="flex items-center gap-2">

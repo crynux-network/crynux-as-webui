@@ -296,7 +296,8 @@ optional router.push(redirect)   e.g. { name: 'projects' }
 - Base URL: `config.json` → `as_url` + `/api/<endpoint_token>/v1`
 - Uses the same JWT session token as `V1Client`
 - Calls OpenAI-compatible and Raw Task private endpoints for the project Playground
-- OpenAI-shaped responses MUST be returned as the HTTP JSON body; Raw Task create/status responses MUST use the management `data` field; image downloads MUST return PNG blobs
+- Provider Chat uses `POST /chat/completions`; Provider Image uses `POST /images/generations`; Crynux models continue to use Raw Task create/poll/result
+- OpenAI-shaped responses MUST be returned as the HTTP JSON body; Raw Task create/status responses MUST use the management `data` field; Raw Task image downloads MUST return PNG blobs; Images generations MUST return OpenAI `b64_json` JSON
 
 ### Endpoints used
 
@@ -336,6 +337,7 @@ optional router.push(redirect)   e.g. { name: 'projects' }
 | `project-private.js` | `listModels` | `GET /api/<endpoint_token>/v1/models/chat` | JWT |
 | `project-private.js` | `listImageModels` | `GET /api/<endpoint_token>/v1/models/image` | JWT |
 | `project-private.js` | `chatCompletions` | `POST /api/<endpoint_token>/v1/chat/completions` | JWT |
+| `project-private.js` | `imagesGenerations` | `POST /api/<endpoint_token>/v1/images/generations` | JWT |
 | `project-private.js` | `createInferenceTask` | `POST /api/<endpoint_token>/v1/inference_tasks` | JWT |
 | `project-private.js` | `getInferenceTask` | `GET /api/<endpoint_token>/v1/inference_tasks/:id` | JWT |
 | `project-private.js` | `getImageBlob` | `GET /api/<endpoint_token>/v1/inference_tasks/:id/images/:index` | JWT |

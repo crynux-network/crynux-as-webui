@@ -1,5 +1,5 @@
 const PHASE_LABELS = {
-  sending: 'Sending task',
+  sending: 'Sending request',
   queued: 'Queued',
   running: 'Running',
   validating: 'Validating',
@@ -12,7 +12,7 @@ const PHASE_LABELS = {
 const PHASE_EXPLANATIONS = {
   sending: {
     icon: 'send',
-    text: 'Submitting the task.',
+    text: 'Submitting the request.',
   },
   queued: {
     icon: 'clock',

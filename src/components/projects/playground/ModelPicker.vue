@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import ModelSummary from '@/components/projects/playground/ModelSummary.vue'
 import {
   normalizeHuggingFaceModelID,
@@ -19,14 +20,18 @@ import {
 } from '@/lib/huggingface-model-id'
 import {
   catalogToModelSelection,
+  isProviderModel,
   modelExecutionDtype,
   modelQuantizationConfig,
   modelReplacedComponents,
   modelSelectionKey,
+  modelSourceLabel,
   quantizationTagLabel,
 } from '@/lib/model-tags'
 
 const DEFAULT_CUSTOM_VRAM = 24
+const TAB_OPEN_SOURCE = 'open-source'
+const TAB_PROVIDER = 'provider'
 
 const props = defineProps({
   models: {
@@ -55,16 +60,38 @@ const props = defineProps({
 const emit = defineEmits(['update:modelValue'])
 
 const open = ref(false)
+const catalogTab = ref(TAB_OPEN_SOURCE)
 const query = ref('')
 const customVram = ref(String(DEFAULT_CUSTOM_VRAM))
 const customError = ref('')
 
+const openSourceModels = computed(() =>
+  props.models.filter((model) => !isProviderModel(model)),
+)
+
+const providerModels = computed(() =>
+  props.models.filter((model) => isProviderModel(model)),
+)
+
+const activeCatalog = computed(() =>
+  catalogTab.value === TAB_PROVIDER
+    ? providerModels.value
+    : openSourceModels.value,
+)
+
 const filteredModels = computed(() => {
   const q = query.value.trim().toLowerCase()
   const matched = !q
-    ? [...props.models]
-    : props.models.filter((model) => {
+    ? [...activeCatalog.value]
+    : activeCatalog.value.filter((model) => {
         const id = String(model.id || '').toLowerCase()
+        const source = modelSourceLabel(model).toLowerCase()
+        const ownedBy = String(model.owned_by || '').toLowerCase()
+        if (catalogTab.value === TAB_PROVIDER) {
+          return (
+            id.includes(q) || source.includes(q) || ownedBy.includes(q)
+          )
+        }
         const dtype = modelExecutionDtype(model)
         const quantLabel = quantizationTagLabel(
           modelQuantizationConfig(model),
@@ -89,7 +116,13 @@ const filteredModels = computed(() => {
         )
       })
 
-  if (!q && props.modelValue?.id && !props.modelValue.isCustom) {
+  if (
+    !q &&
+    props.modelValue?.id &&
+    !props.modelValue.isCustom &&
+    ((catalogTab.value === TAB_PROVIDER && isProviderModel(props.modelValue)) ||
+      (catalogTab.value === TAB_OPEN_SOURCE && !isProviderModel(props.modelValue)))
+  ) {
     const selectedIndex = matched.findIndex((model) => isSelected(model))
     if (selectedIndex > 0) {
       const [selected] = matched.splice(selectedIndex, 1)
@@ -100,13 +133,20 @@ const filteredModels = computed(() => {
 })
 
 const showCustomOption = computed(() => {
+  if (catalogTab.value !== TAB_OPEN_SOURCE) return false
   const q = query.value.trim()
   return Boolean(q) && filteredModels.value.length === 0
 })
 
+function tabForSelection(selected) {
+  if (selected && isProviderModel(selected)) return TAB_PROVIDER
+  return TAB_OPEN_SOURCE
+}
+
 function prefillDialogFromSelection() {
   customError.value = ''
   const selected = props.modelValue
+  catalogTab.value = tabForSelection(selected)
   customVram.value = String(DEFAULT_CUSTOM_VRAM)
   if (!selected?.id) {
     query.value = ''
@@ -125,6 +165,13 @@ function prefillDialogFromSelection() {
 watch(open, (isOpen) => {
   if (isOpen) {
     prefillDialogFromSelection()
+  }
+})
+
+watch(catalogTab, () => {
+  customError.value = ''
+  if (!props.modelValue?.isCustom) {
+    query.value = ''
   }
 })
 
@@ -155,10 +202,13 @@ function confirmCustomModel() {
   customError.value = ''
   emit('update:modelValue', {
     id: normalizeHuggingFaceModelID(query.value),
+    owned_by: 'crynux',
     min_vram: vram,
     on_disk_node_count: 0,
     execution_dtype: '',
     quantization_config: null,
+    components: null,
+    lora: null,
     isCustom: true,
   })
   open.value = false
@@ -204,25 +254,48 @@ function openPicker() {
         <DialogHeader>
           <DialogTitle>Select model</DialogTitle>
           <DialogDescription>
-            Search the catalog or enter a Hugging Face model id such as
-            org/model-name. URLs are not allowed.
+            Choose an open-source Crynux model or a Provider model. Custom
+            Hugging Face ids are available under Open source. URLs are not
+            allowed.
           </DialogDescription>
         </DialogHeader>
 
         <div class="grid gap-3">
+          <Tabs v-model="catalogTab">
+            <TabsList
+              variant="line"
+              class="w-full"
+            >
+              <TabsTrigger
+                :value="TAB_OPEN_SOURCE"
+                class="flex-1"
+              >
+                Open source
+              </TabsTrigger>
+              <TabsTrigger
+                :value="TAB_PROVIDER"
+                class="flex-1"
+              >
+                Provider
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
+
           <div class="grid gap-2">
             <Label for="playground-model-search">Model</Label>
             <Input
               id="playground-model-search"
               v-model="query"
               autocomplete="off"
-              placeholder="Search or enter org/model-name"
+              :placeholder="
+                catalogTab === TAB_PROVIDER
+                  ? 'Search Provider models'
+                  : 'Search or enter org/model-name'
+              "
             />
           </div>
 
-          <div
-            class="max-h-72 space-y-2 overflow-y-auto rounded-lg border border-border p-2"
-          >
+          <div class="max-h-72 space-y-2 overflow-y-auto rounded-lg border border-border p-2">
             <button
               v-for="model in filteredModels"
               :key="modelSelectionKey(catalogToModelSelection(model))"
@@ -284,7 +357,11 @@ function openPicker() {
               v-else-if="filteredModels.length === 0"
               class="px-2 py-6 text-center text-sm text-muted-foreground"
             >
-              No models available.
+              {{
+                catalogTab === TAB_PROVIDER
+                  ? 'No Provider models available.'
+                  : 'No open-source models available.'
+              }}
             </p>
           </div>
         </div>

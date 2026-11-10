@@ -14,6 +14,7 @@ import {
 import { appendStatusLogEntry } from '@/lib/playground-status-log'
 import {
   catalogToModelSelection,
+  isProviderModel,
   modelSelectionKey,
 } from '@/lib/model-tags'
 import ModelPicker from '@/components/projects/playground/ModelPicker.vue'
@@ -57,6 +58,7 @@ let activeRunId = 0
 const showFirstDownloadHint = computed(
   () =>
     Boolean(selectedModel.value) &&
+    !isProviderModel(selectedModel.value) &&
     (selectedModel.value.isCustom ||
       Number(selectedModel.value.on_disk_node_count) === 0),
 )
@@ -339,6 +341,61 @@ async function resumeInFlight() {
   }
 }
 
+function buildProviderChatPayload(messageList) {
+  return {
+    model: selectedModel.value.id,
+    messages: messageList.map(({ role, content }) => ({
+      role,
+      content,
+    })),
+    stream: false,
+    max_completion_tokens: DEFAULT_MAX_NEW_TOKENS,
+    reasoning_effort: thinking.value ? 'medium' : 'none',
+  }
+}
+
+async function sendProviderMessage(runId, nextMessages) {
+  const result = await projectPrivateAPI.chatCompletions(
+    props.endpointToken,
+    buildProviderChatPayload(nextMessages),
+  )
+  if (!isRunActive(runId)) return
+  const assistantContent = extractAssistantContent(result)
+  const durationSeconds = finalizeElapsedSeconds()
+  messages.value = [
+    ...nextMessages,
+    {
+      role: 'assistant',
+      content: String(assistantContent || ''),
+      durationSeconds,
+    },
+  ]
+  recordTaskStatus({ phase: 'success' })
+  clearInFlight()
+}
+
+async function sendCrynuxMessage(runId, nextMessages) {
+  const payload = {
+    task_type: 1,
+    task_args: JSON.stringify(buildTaskArgs(nextMessages)),
+  }
+  if (selectedModel.value.isCustom) {
+    payload.min_vram = selectedModel.value.min_vram
+  }
+  const created = await projectPrivateAPI.createInferenceTask(
+    props.endpointToken,
+    payload,
+  )
+  if (!isRunActive(runId)) return
+  recordTaskStatus(created)
+  const taskId = created?.id
+  if (!taskId) {
+    throw new Error('Missing task id')
+  }
+  setInFlight(Number(taskId) || taskId, requestStartedAt)
+  await runTaskLifecycle(taskId, runId, nextMessages)
+}
+
 async function sendMessage() {
   const content = draft.value.trim()
   if (!canSend.value || !content) return
@@ -355,25 +412,11 @@ async function sendMessage() {
   recordTaskStatus({ phase: 'sending' })
 
   try {
-    const payload = {
-      task_type: 1,
-      task_args: JSON.stringify(buildTaskArgs(nextMessages)),
+    if (isProviderModel(selectedModel.value)) {
+      await sendProviderMessage(runId, nextMessages)
+    } else {
+      await sendCrynuxMessage(runId, nextMessages)
     }
-    if (selectedModel.value.isCustom) {
-      payload.min_vram = selectedModel.value.min_vram
-    }
-    const created = await projectPrivateAPI.createInferenceTask(
-      props.endpointToken,
-      payload,
-    )
-    if (!isRunActive(runId)) return
-    recordTaskStatus(created)
-    const taskId = created?.id
-    if (!taskId) {
-      throw new Error('Missing task id')
-    }
-    setInFlight(Number(taskId) || taskId, requestStartedAt)
-    await runTaskLifecycle(taskId, runId, nextMessages)
   } catch (error) {
     if (!isRunActive(runId)) return
     console.error('Playground chat completion failed', error)
@@ -382,6 +425,15 @@ async function sendMessage() {
     pendingElapsedSeconds.value = 0
     messages.value = nextMessages.slice(0, -1)
     draft.value = content
+    recordTaskStatus({
+      phase: 'failed',
+      error_message:
+        typeof error?.detail === 'string' && error.detail.trim()
+          ? error.detail.trim()
+          : typeof error?.message === 'string' && error.message.trim()
+            ? error.message.trim()
+            : 'failed',
+    })
     clearInFlight()
   } finally {
     if (isRunActive(runId)) {

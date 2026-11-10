@@ -2,6 +2,34 @@ function isPlainObject(value) {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
 }
 
+const PROVIDER_OWNED_BY = new Set(['openai', 'anthropic', 'google'])
+
+const PROVIDER_SOURCE_LABELS = {
+  openai: 'OpenAI',
+  anthropic: 'Anthropic',
+  google: 'Google',
+}
+
+export function normalizeOwnedBy(value) {
+  if (typeof value !== 'string') return ''
+  return value.trim().toLowerCase()
+}
+
+export function isProviderOwnedBy(ownedBy) {
+  return PROVIDER_OWNED_BY.has(normalizeOwnedBy(ownedBy))
+}
+
+export function isProviderModel(model) {
+  if (!model || model.isCustom) return false
+  return isProviderOwnedBy(model.owned_by)
+}
+
+export function modelSourceLabel(model) {
+  if (!model) return ''
+  if (model.isCustom || !isProviderModel(model)) return 'Open source'
+  return PROVIDER_SOURCE_LABELS[normalizeOwnedBy(model.owned_by)] || 'Provider'
+}
+
 export function modelExecutionDtype(model) {
   return typeof model?.execution_dtype === 'string'
     ? model.execution_dtype.trim().toLowerCase()
@@ -230,8 +258,22 @@ export function stableQuantizationKey(quantizationConfig) {
 }
 
 function modelSelectionFields(value) {
+  const ownedBy = normalizeOwnedBy(value?.owned_by)
+  if (isProviderOwnedBy(ownedBy)) {
+    return {
+      id: String(value.id),
+      owned_by: ownedBy,
+      min_vram: 0,
+      on_disk_node_count: 0,
+      execution_dtype: '',
+      quantization_config: null,
+      components: null,
+      lora: null,
+    }
+  }
   return {
     id: String(value.id),
+    owned_by: ownedBy === 'crynux' ? 'crynux' : ownedBy || 'crynux',
     min_vram: Number(value.min_vram) || 0,
     on_disk_node_count: Number(value.on_disk_node_count) || 0,
     execution_dtype: modelExecutionDtype(value),
@@ -243,9 +285,23 @@ function modelSelectionFields(value) {
 
 export function modelSelectionKey(model) {
   if (!model?.id) return ''
-  const prefix = model.isCustom ? 'custom' : 'catalog'
+  if (model.isCustom) {
+    return [
+      'custom',
+      String(model.id),
+      modelExecutionDtype(model),
+      stableQuantizationKey(modelQuantizationConfig(model)),
+      stableJsonKey(modelComponents(model)),
+      stableJsonKey(modelLora(model)),
+    ].join('\0')
+  }
+  if (isProviderModel(model)) {
+    return ['provider', normalizeOwnedBy(model.owned_by), String(model.id)].join(
+      '\0',
+    )
+  }
   return [
-    prefix,
+    'catalog',
     String(model.id),
     modelExecutionDtype(model),
     stableQuantizationKey(modelQuantizationConfig(model)),
