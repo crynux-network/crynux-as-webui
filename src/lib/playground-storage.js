@@ -114,16 +114,61 @@ function normalizeImage(value) {
   }
 }
 
+const VIDEO_STEPS_DEFAULT = 20
+
+function normalizeVideo(value) {
+  if (!isPlainObject(value)) {
+    return {
+      selectedModel: null,
+      prompt: '',
+      negativePrompt: '',
+      steps: VIDEO_STEPS_DEFAULT,
+      completedTaskId: null,
+      elapsedSeconds: 0,
+      showElapsed: false,
+      statusLog: [],
+      inFlightTaskId: null,
+      inFlightStartedAt: null,
+    }
+  }
+  const steps = Number(value.steps)
+  const elapsedSeconds = Number(value.elapsedSeconds)
+  const completedTaskId = normalizeInFlightTaskId(value.completedTaskId)
+  return {
+    selectedModel: normalizeSelectedModel(value.selectedModel),
+    prompt: typeof value.prompt === 'string' ? value.prompt : '',
+    negativePrompt:
+      typeof value.negativePrompt === 'string' ? value.negativePrompt : '',
+    steps:
+      Number.isInteger(steps) && steps >= 1 && steps <= 50
+        ? steps
+        : VIDEO_STEPS_DEFAULT,
+    completedTaskId,
+    elapsedSeconds:
+      Number.isFinite(elapsedSeconds) && elapsedSeconds >= 0
+        ? Math.floor(elapsedSeconds)
+        : 0,
+    showElapsed:
+      Boolean(value.showElapsed) &&
+      Boolean(completedTaskId || elapsedSeconds > 0),
+    statusLog: normalizeStatusLog(value.statusLog),
+    inFlightTaskId: normalizeInFlightTaskId(value.inFlightTaskId),
+    inFlightStartedAt: normalizeInFlightStartedAt(value.inFlightStartedAt),
+  }
+}
+
 function normalizeState(value) {
   if (!isPlainObject(value)) {
     return {
       chat: normalizeChat(null),
       image: normalizeImage(null),
+      video: normalizeVideo(null),
     }
   }
   return {
     chat: normalizeChat(value.chat),
     image: normalizeImage(value.image),
+    video: normalizeVideo(value.video),
   }
 }
 
@@ -152,6 +197,9 @@ export function savePlaygroundState(projectId, patch) {
       image: isPlainObject(patch?.image)
         ? { ...current.image, ...patch.image }
         : current.image,
+      video: isPlainObject(patch?.video)
+        ? { ...current.video, ...patch.video }
+        : current.video,
     })
     localStorage.setItem(storageKey(projectId), JSON.stringify(next))
   } catch (error) {

@@ -52,11 +52,14 @@ import {
   projectRawTaskImageResultUrl,
   projectRawTaskLlmResultUrl,
   projectRawTaskStatusUrl,
+  projectRawTaskVideoResultUrl,
   projectResponsesUrl,
+  projectVideoModelsUrl,
 } from '@/lib/project-url'
 import {
   buildExampleRows,
   buildImageExampleRows,
+  buildVideoExampleRows,
   clampCredits,
   computeCreditsAxis,
   computePriorityAxis,
@@ -138,6 +141,12 @@ const imageExampleWidth = ref(512)
 const imageExampleHeight = ref(512)
 const imageExampleSteps = ref(20)
 const imageExampleNumImages = ref(1)
+const videoPricingExamples = ref([])
+const videoExampleWidth = ref(832)
+const videoExampleHeight = ref(480)
+const videoExampleNumFrames = ref(81)
+const videoExampleSteps = ref(20)
+const videoExampleNumVideos = ref(1)
 const copiedFields = ref(new Set())
 const copiedFieldTimers = new Map()
 let prioritySaveTimer = null
@@ -233,7 +242,7 @@ const apiGuideItems = computed(() => {
           id: 'raw_task_create',
           method: 'POST',
           url: token ? projectRawTaskCreateUrl(token) : '',
-          purpose: 'Create one LLM or Image task.',
+          purpose: 'Create one LLM, Image, or Video task.',
         },
         {
           id: 'raw_task_status',
@@ -260,6 +269,12 @@ const apiGuideItems = computed(() => {
           purpose: 'Download one PNG result of a successful Image task.',
         },
         {
+          id: 'raw_task_video_result',
+          method: 'GET',
+          url: token ? projectRawTaskVideoResultUrl(token) : '',
+          purpose: 'Download the MP4 result of a successful Video task.',
+        },
+        {
           id: 'raw_task_batch_create',
           method: 'POST',
           url: token ? projectRawTaskBatchCreateUrl(token) : '',
@@ -280,7 +295,7 @@ const apiGuideItems = computed(() => {
       ],
       docsUrl: PROJECT_API_DOCS.raw_task,
       description:
-        'Submit canonical task arguments directly for LLM and Image execution without the OpenAI request format.',
+        'Submit canonical task arguments directly for LLM, Image, and Video execution without the OpenAI request format.',
     },
     {
       id: 'models',
@@ -290,7 +305,7 @@ const apiGuideItems = computed(() => {
           id: 'all_models',
           method: 'GET',
           url: token ? projectModelsUrl(token) : '',
-          purpose: 'List all currently available chat and image models.',
+          purpose: 'List all currently available chat, image, and video models.',
           note: 'OpenAI-compatible endpoint.',
         },
         {
@@ -305,10 +320,16 @@ const apiGuideItems = computed(() => {
           url: token ? projectImageModelsUrl(token) : '',
           purpose: 'List currently available image models.',
         },
+        {
+          id: 'video_models',
+          method: 'GET',
+          url: token ? projectVideoModelsUrl(token) : '',
+          purpose: 'List currently available video models.',
+        },
       ],
       docsUrl: PROJECT_API_DOCS.models,
       description:
-        'GET /models returns every available model. GET /models/chat and GET /models/image return only the corresponding model type. Provider models appear only while the Service Provider has an available Shared API Key.',
+        'GET /models returns every available model. GET /models/chat, GET /models/image, and GET /models/video return only the corresponding model type. Provider models appear only while the Service Provider has an available Shared API Key.',
     },
   ]
 })
@@ -391,6 +412,32 @@ const imageExampleSizeLabel = computed(
 const imageExampleWorkloadNote = computed(() => {
   const n = Number(imageExampleNumImages.value)
   const unit = n === 1 ? 'image' : 'images'
+  return `${n} ${unit}`
+})
+
+const videoPricingRows = computed(() =>
+  buildVideoExampleRows({
+    examples: videoPricingExamples.value,
+    priorityGwei: examplePriorityGwei.value,
+    baseVram: baseVram.value,
+    creditsPerGwei: creditsPerGwei.value,
+    exampleWidth: videoExampleWidth.value,
+    exampleHeight: videoExampleHeight.value,
+    exampleNumFrames: videoExampleNumFrames.value,
+    exampleSteps: videoExampleSteps.value,
+    exampleNumVideos: videoExampleNumVideos.value,
+  }),
+)
+
+const videoCreditsTableTitle = computed(() => 'Credits per video')
+
+const videoExampleSizeLabel = computed(
+  () => `${videoExampleWidth.value}×${videoExampleHeight.value}`,
+)
+
+const videoExampleWorkloadNote = computed(() => {
+  const n = Number(videoExampleNumVideos.value)
+  const unit = n === 1 ? 'video' : 'videos'
   return `${n} ${unit}`
 })
 
@@ -823,6 +870,31 @@ async function loadImagePricingExamples() {
   }
 }
 
+async function loadVideoPricingExamples() {
+  try {
+    const data = await llmAPI.getVideoPricingExamples()
+    videoPricingExamples.value = Array.isArray(data?.examples)
+      ? data.examples
+      : []
+    const workloadFields = [
+      [videoExampleWidth, data?.example_width],
+      [videoExampleHeight, data?.example_height],
+      [videoExampleNumFrames, data?.example_num_frames],
+      [videoExampleSteps, data?.example_steps],
+      [videoExampleNumVideos, data?.example_num_videos],
+    ]
+    for (const [target, raw] of workloadFields) {
+      const value = Number(raw)
+      if (Number.isFinite(value) && value > 0) {
+        target.value = value
+      }
+    }
+  } catch (e) {
+    console.error('Failed to load Video pricing examples', e)
+    videoPricingExamples.value = []
+  }
+}
+
 async function loadProject() {
   loading.value = true
   try {
@@ -1054,6 +1126,7 @@ onMounted(async () => {
       loadBillingConfig(),
       loadPricingExamples(),
       loadImagePricingExamples(),
+      loadVideoPricingExamples(),
       loadProject(),
     ])
   } finally {
@@ -1708,6 +1781,9 @@ onUnmounted(() => {
               <TabsTrigger value="image" class="flex-none px-3">
                 Image
               </TabsTrigger>
+              <TabsTrigger value="video" class="flex-none px-3">
+                Video
+              </TabsTrigger>
             </TabsList>
 
             <TabsContent value="chat" class="mt-0">
@@ -1921,6 +1997,128 @@ onUnmounted(() => {
                       <tr v-if="imagePricingRows.length === 0">
                         <td
                           colspan="4"
+                          class="px-4 py-3.5 text-muted-foreground"
+                        >
+                          No model examples available.
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </TabsContent>
+
+            <TabsContent value="video" class="mt-0">
+              <div class="grid gap-4 lg:grid-cols-2">
+                <div class="overflow-hidden rounded-xl border border-border bg-muted/30">
+                  <div class="border-b border-border px-4 py-3">
+                    <p class="text-sm font-medium text-foreground">
+                      {{ videoCreditsTableTitle }}
+                    </p>
+                    <p class="mt-0.5 text-xs text-muted-foreground">
+                      <template v-if="isAutoMode">
+                        Estimates for {{ videoExampleWorkloadNote }} at the
+                        current Crynux queue high when available, otherwise the
+                        median. Actual Auto Cost Level is resolved per request
+                        within Max Credits.
+                      </template>
+                      <template v-else>
+                        Estimates for {{ videoExampleWorkloadNote }}. Actual
+                        charges may differ.
+                      </template>
+                    </p>
+                  </div>
+                  <table class="w-full text-left text-sm">
+                    <thead>
+                      <tr class="border-b border-border text-muted-foreground">
+                        <th class="px-4 py-3 font-medium">Model</th>
+                        <th class="px-4 py-3 text-right font-medium">Size</th>
+                        <th class="px-4 py-3 text-right font-medium">Frames</th>
+                        <th class="px-4 py-3 text-right font-medium">Steps</th>
+                        <th class="px-4 py-3 text-right font-medium">Credits</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr
+                        v-for="row in videoPricingRows"
+                        :key="`video-credits-${row.id}`"
+                        class="border-b border-border last:border-b-0"
+                      >
+                        <td class="px-4 py-3.5 text-foreground">
+                          <PricingExampleModelCell :row="row" />
+                        </td>
+                        <td class="px-4 py-3.5 text-right tabular-nums text-foreground">
+                          {{ videoExampleSizeLabel }}
+                        </td>
+                        <td class="px-4 py-3.5 text-right tabular-nums text-foreground">
+                          {{ formatTokenCount(videoExampleNumFrames) }}
+                        </td>
+                        <td class="px-4 py-3.5 text-right tabular-nums text-foreground">
+                          {{ formatTokenCount(videoExampleSteps) }}
+                        </td>
+                        <td class="px-4 py-3.5 text-right tabular-nums text-foreground">
+                          <span class="font-semibold">{{ formatExampleCredits(row.credits) }}</span>
+                          <span class="ml-1 text-xs font-normal text-muted-foreground">Credits</span>
+                        </td>
+                      </tr>
+                      <tr v-if="videoPricingRows.length === 0">
+                        <td
+                          colspan="5"
+                          class="px-4 py-3.5 text-muted-foreground"
+                        >
+                          No model examples available.
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <div class="overflow-hidden rounded-xl border border-border bg-muted/30">
+                  <div class="border-b border-border px-4 py-3">
+                    <p class="text-sm font-medium text-foreground">
+                      Execution time examples
+                    </p>
+                    <p class="mt-0.5 text-xs text-muted-foreground">
+                      Actual execution time for {{ videoExampleWorkloadNote }}.
+                      Does not include queue wait, and does not change with cost
+                      level.
+                    </p>
+                  </div>
+                  <table class="w-full text-left text-sm">
+                    <thead>
+                      <tr class="border-b border-border text-muted-foreground">
+                        <th class="px-4 py-3 font-medium">Model</th>
+                        <th class="px-4 py-3 text-right font-medium">Size</th>
+                        <th class="px-4 py-3 text-right font-medium">Frames</th>
+                        <th class="px-4 py-3 text-right font-medium">Steps</th>
+                        <th class="px-4 py-3 text-right font-medium">Seconds</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr
+                        v-for="row in videoPricingRows"
+                        :key="`video-time-${row.id}`"
+                        class="border-b border-border last:border-b-0"
+                      >
+                        <td class="px-4 py-3.5 text-foreground">
+                          <PricingExampleModelCell :row="row" />
+                        </td>
+                        <td class="px-4 py-3.5 text-right tabular-nums text-foreground">
+                          {{ videoExampleSizeLabel }}
+                        </td>
+                        <td class="px-4 py-3.5 text-right tabular-nums text-foreground">
+                          {{ formatTokenCount(videoExampleNumFrames) }}
+                        </td>
+                        <td class="px-4 py-3.5 text-right tabular-nums text-foreground">
+                          {{ formatTokenCount(videoExampleSteps) }}
+                        </td>
+                        <td class="px-4 py-3.5 text-right font-semibold tabular-nums text-foreground">
+                          {{ formatSeconds(row.executionSeconds) }}
+                        </td>
+                      </tr>
+                      <tr v-if="videoPricingRows.length === 0">
+                        <td
+                          colspan="5"
                           class="px-4 py-3.5 text-muted-foreground"
                         >
                           No model examples available.

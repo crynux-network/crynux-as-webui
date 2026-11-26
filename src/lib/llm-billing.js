@@ -10,7 +10,7 @@
 
 import {
   formatMinVramLabel,
-  modelExecutionDtype,
+  modelDtype,
   modelQuantizationConfig,
   modelReplacedComponents,
   quantizationBitLabel,
@@ -90,6 +90,26 @@ export function estimateImageExecutionSeconds({
   return Number(overheadSeconds) + Number(secondsPerSdPixelStep) * units
 }
 
+function creditsForNodeSeconds({
+  priorityGwei,
+  minVram,
+  baseVram,
+  creditsPerGwei,
+  estimatedNodeSeconds,
+}) {
+  const prio = Number(priorityGwei)
+  const g = Number(creditsPerGwei)
+  if (!(prio > 0) || !(g > 0)) return 0
+
+  const weight = vramWeight(minVram, baseVram)
+  if (!(weight > 0)) return 0
+
+  if (!(estimatedNodeSeconds >= 0)) return 0
+
+  const billableGwei = prio * estimatedNodeSeconds * weight
+  return Math.trunc(billableGwei * g)
+}
+
 export function estimateImageCredits({
   priorityGwei,
   minVram,
@@ -102,25 +122,85 @@ export function estimateImageCredits({
   height,
   steps,
 }) {
-  const prio = Number(priorityGwei)
-  const g = Number(creditsPerGwei)
-  if (!(prio > 0) || !(g > 0)) return 0
-
-  const weight = vramWeight(minVram, baseVram)
-  if (!(weight > 0)) return 0
-
-  const estimatedNodeSeconds = estimateImageExecutionSeconds({
-    overheadSeconds,
-    secondsPerSdPixelStep,
-    numImages,
-    width,
-    height,
-    steps,
+  return creditsForNodeSeconds({
+    priorityGwei,
+    minVram,
+    baseVram,
+    creditsPerGwei,
+    estimatedNodeSeconds: estimateImageExecutionSeconds({
+      overheadSeconds,
+      secondsPerSdPixelStep,
+      numImages,
+      width,
+      height,
+      steps,
+    }),
   })
-  if (!(estimatedNodeSeconds >= 0)) return 0
+}
 
-  const billableGwei = prio * estimatedNodeSeconds * weight
-  return Math.trunc(billableGwei * g)
+export function videoWorkloadUnits({
+  numVideos = 1,
+  width,
+  height,
+  numFrames,
+  steps,
+}) {
+  return (
+    Number(numVideos) *
+    Number(width) *
+    Number(height) *
+    Number(numFrames) *
+    Number(steps)
+  )
+}
+
+export function estimateVideoExecutionSeconds({
+  overheadSeconds = 0,
+  secondsPerVideoUnit = 0,
+  numVideos = 1,
+  width,
+  height,
+  numFrames,
+  steps,
+}) {
+  const units = videoWorkloadUnits({ numVideos, width, height, numFrames, steps })
+  return Number(overheadSeconds) + Number(secondsPerVideoUnit) * units
+}
+
+export function estimateVideoCredits({
+  priorityGwei,
+  minVram,
+  baseVram,
+  creditsPerGwei,
+  overheadSeconds = 0,
+  secondsPerVideoUnit = 0,
+  numVideos = 1,
+  width,
+  height,
+  numFrames,
+  steps,
+}) {
+  return creditsForNodeSeconds({
+    priorityGwei,
+    minVram,
+    baseVram,
+    creditsPerGwei,
+    estimatedNodeSeconds: estimateVideoExecutionSeconds({
+      overheadSeconds,
+      secondsPerVideoUnit,
+      numVideos,
+      width,
+      height,
+      numFrames,
+      steps,
+    }),
+  })
+}
+
+function exampleDtype(example) {
+  return typeof example.dtype === 'string' && example.dtype
+    ? example.dtype
+    : modelDtype(example)
 }
 
 function imageComponentRepoLabels(example) {
@@ -130,6 +210,22 @@ function imageComponentRepoLabels(example) {
       return row.repo
     })
     .filter(Boolean)
+}
+
+function diffusionExampleRowBase(example) {
+  const minVram = Number(example.min_vram)
+  const dtype = exampleDtype(example)
+  const quantizationConfig = modelQuantizationConfig(example)
+  const componentRepos = imageComponentRepoLabels(example)
+  return {
+    id: `${example.model}-${minVram}-${dtype}-${stableQuantizationKey(quantizationConfig)}-${componentRepos.join('|')}`,
+    model: example.model,
+    minVram,
+    minVramLabel: formatMinVramLabel(minVram),
+    dtype,
+    quantizationLabel: quantizationBitLabel(quantizationConfig),
+    componentRepos,
+  }
 }
 
 export function buildImageExampleRows({
@@ -151,20 +247,8 @@ export function buildImageExampleRows({
     const minVram = Number(example.min_vram)
     const overheadSeconds = Number(example.overhead_seconds)
     const secondsPerSdPixelStep = Number(example.seconds_per_sd_pixel_step)
-    const executionDtype =
-      typeof example.execution_dtype === 'string' && example.execution_dtype
-        ? example.execution_dtype
-        : modelExecutionDtype(example)
-    const quantizationConfig = modelQuantizationConfig(example)
-    const componentRepos = imageComponentRepoLabels(example)
     return {
-      id: `${example.model}-${minVram}-${executionDtype}-${stableQuantizationKey(quantizationConfig)}-${componentRepos.join('|')}`,
-      model: example.model,
-      minVram,
-      minVramLabel: formatMinVramLabel(minVram),
-      executionDtype,
-      quantizationLabel: quantizationBitLabel(quantizationConfig),
-      componentRepos,
+      ...diffusionExampleRowBase(example),
       sizeLabel: `${width}×${height}`,
       steps,
       credits: estimateImageCredits({
@@ -191,6 +275,49 @@ export function buildImageExampleRows({
   })
 }
 
+export function buildVideoExampleRows({
+  examples,
+  priorityGwei,
+  baseVram,
+  creditsPerGwei,
+  exampleWidth,
+  exampleHeight,
+  exampleNumFrames,
+  exampleSteps,
+  exampleNumVideos,
+}) {
+  const rows = Array.isArray(examples) ? examples : []
+  const workload = {
+    numVideos: Number(exampleNumVideos),
+    width: Number(exampleWidth),
+    height: Number(exampleHeight),
+    numFrames: Number(exampleNumFrames),
+    steps: Number(exampleSteps),
+  }
+  return rows.map((example) => {
+    const minVram = Number(example.min_vram)
+    const coefficients = {
+      overheadSeconds: Number(example.overhead_seconds),
+      secondsPerVideoUnit: Number(example.seconds_per_video_unit),
+    }
+    return {
+      ...diffusionExampleRowBase(example),
+      credits: estimateVideoCredits({
+        priorityGwei,
+        minVram,
+        baseVram,
+        creditsPerGwei,
+        ...coefficients,
+        ...workload,
+      }),
+      executionSeconds: estimateVideoExecutionSeconds({
+        ...coefficients,
+        ...workload,
+      }),
+    }
+  })
+}
+
 export function buildExampleRows({
   examples,
   priorityGwei,
@@ -207,17 +334,14 @@ export function buildExampleRows({
     const constantSeconds = Number(example.constant_seconds)
     const secondsPerInputToken = Number(example.seconds_per_input_token)
     const secondsPerOutputToken = Number(example.seconds_per_output_token)
-    const executionDtype =
-      typeof example.execution_dtype === 'string' && example.execution_dtype
-        ? example.execution_dtype
-        : modelExecutionDtype(example)
+    const dtype = exampleDtype(example)
     const quantizationConfig = modelQuantizationConfig(example)
     return {
-      id: `${example.model}-${minVram}-${executionDtype}-${stableQuantizationKey(quantizationConfig)}`,
+      id: `${example.model}-${minVram}-${dtype}-${stableQuantizationKey(quantizationConfig)}`,
       model: example.model,
       minVram,
       minVramLabel: formatMinVramLabel(minVram),
-      executionDtype,
+      dtype,
       quantizationLabel: quantizationBitLabel(quantizationConfig),
       inputCredits: estimateCredits({
         promptTokens: pricingPromptTokens,

@@ -4,6 +4,7 @@ import { projectLlmBaseUrl } from '@/lib/project-url'
 
 const CHAT_TIMEOUT_MS = 11 * 60 * 1000
 const DEFAULT_TIMEOUT_MS = 30000
+const VIDEO_DOWNLOAD_TIMEOUT_MS = 120000
 
 class ProjectPrivateClient {
   constructor() {
@@ -90,6 +91,11 @@ class ProjectPrivateClient {
     return Array.isArray(body?.data) ? body.data : []
   }
 
+  async listVideoModels(endpointToken) {
+    const body = await this._request(endpointToken, 'get', '/models/video')
+    return Array.isArray(body?.data) ? body.data : []
+  }
+
   chatCompletions(endpointToken, payload) {
     return this._request(endpointToken, 'post', '/chat/completions', {
       data: payload,
@@ -131,6 +137,15 @@ class ProjectPrivateClient {
     } catch (error) {
       return this._rejectError(error)
     }
+  }
+
+  getVideoBlob(endpointToken, taskId) {
+    return this._request(
+      endpointToken,
+      'get',
+      `/inference_tasks/${taskId}/video`,
+      { responseType: 'blob', timeout: VIDEO_DOWNLOAD_TIMEOUT_MS },
+    )
   }
 
   async getLlmResult(endpointToken, taskId) {

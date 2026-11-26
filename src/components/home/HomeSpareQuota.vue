@@ -16,22 +16,26 @@ import { spareQuotaSharing } from '@/content/home'
         </p>
       </HomeReveal>
 
-      <div class="mt-14 grid gap-px overflow-hidden rounded-[1.5rem] border border-foreground/10 bg-foreground/10 lg:grid-cols-2">
+      <div class="mt-14 grid gap-5 lg:grid-cols-2">
         <HomeReveal
           v-for="(audience, index) in spareQuotaSharing.audiences"
           :key="audience.role"
           :delay="index * 0.06"
-          class="bg-[var(--home-surface)] p-8 sm:p-10"
+          class="h-full"
         >
-          <p class="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
-            {{ audience.role }}
-          </p>
-          <h3 class="mt-4 text-2xl font-bold tracking-tight md:text-3xl">
-            {{ audience.title }}
-          </h3>
-          <p class="mt-4 max-w-md leading-relaxed text-muted-foreground">
-            {{ audience.body }}
-          </p>
+          <div
+            class="h-full rounded-[1.5rem] border border-foreground/10 bg-[var(--home-surface)] p-8 sm:p-10"
+          >
+            <p class="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
+              {{ audience.role }}
+            </p>
+            <h3 class="mt-4 text-2xl font-bold tracking-tight md:text-3xl">
+              {{ audience.title }}
+            </h3>
+            <p class="mt-4 max-w-md leading-relaxed text-muted-foreground">
+              {{ audience.body }}
+            </p>
+          </div>
         </HomeReveal>
       </div>
 

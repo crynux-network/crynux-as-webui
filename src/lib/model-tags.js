@@ -30,10 +30,14 @@ export function modelSourceLabel(model) {
   return PROVIDER_SOURCE_LABELS[normalizeOwnedBy(model.owned_by)] || 'Provider'
 }
 
-export function modelExecutionDtype(model) {
-  return typeof model?.execution_dtype === 'string'
-    ? model.execution_dtype.trim().toLowerCase()
-    : ''
+export function modelDtype(model) {
+  return typeof model?.dtype === 'string' ? model.dtype.trim().toLowerCase() : ''
+}
+
+export function modelLoras(model) {
+  const loras = model?.loras
+  if (!Array.isArray(loras) || loras.length === 0) return null
+  return loras
 }
 
 export function modelQuantizationConfig(model) {
@@ -265,10 +269,11 @@ function modelSelectionFields(value) {
       owned_by: ownedBy,
       min_vram: 0,
       on_disk_node_count: 0,
-      execution_dtype: '',
+      dtype: '',
       quantization_config: null,
       components: null,
       lora: null,
+      loras: null,
     }
   }
   return {
@@ -276,10 +281,11 @@ function modelSelectionFields(value) {
     owned_by: ownedBy === 'crynux' ? 'crynux' : ownedBy || 'crynux',
     min_vram: Number(value.min_vram) || 0,
     on_disk_node_count: Number(value.on_disk_node_count) || 0,
-    execution_dtype: modelExecutionDtype(value),
+    dtype: modelDtype(value),
     quantization_config: modelQuantizationConfig(value),
     components: modelComponents(value),
     lora: modelLora(value),
+    loras: modelLoras(value),
   }
 }
 
@@ -289,10 +295,11 @@ export function modelSelectionKey(model) {
     return [
       'custom',
       String(model.id),
-      modelExecutionDtype(model),
+      modelDtype(model),
       stableQuantizationKey(modelQuantizationConfig(model)),
       stableJsonKey(modelComponents(model)),
       stableJsonKey(modelLora(model)),
+      stableJsonKey(modelLoras(model)),
     ].join('\0')
   }
   if (isProviderModel(model)) {
@@ -303,10 +310,11 @@ export function modelSelectionKey(model) {
   return [
     'catalog',
     String(model.id),
-    modelExecutionDtype(model),
+    modelDtype(model),
     stableQuantizationKey(modelQuantizationConfig(model)),
     stableJsonKey(modelComponents(model)),
     stableJsonKey(modelLora(model)),
+    stableJsonKey(modelLoras(model)),
   ].join('\0')
 }
 

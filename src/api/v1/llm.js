@@ -13,6 +13,10 @@ class LlmAPI extends BaseAPI {
   getImagePricingExamples() {
     return v1.get('/llm/image_pricing_examples')
   }
+
+  getVideoPricingExamples() {
+    return v1.get('/llm/video_pricing_examples')
+  }
 }
 
 export const llmAPI = new LlmAPI()

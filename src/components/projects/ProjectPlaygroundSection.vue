@@ -4,6 +4,7 @@ import { ChevronDown } from 'lucide-vue-next'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import ChatPlayground from '@/components/projects/playground/ChatPlayground.vue'
 import ImagePlayground from '@/components/projects/playground/ImagePlayground.vue'
+import VideoPlayground from '@/components/projects/playground/VideoPlayground.vue'
 
 defineProps({
   projectId: {
@@ -41,7 +42,7 @@ const playgroundTab = ref('chat')
         v-if="!playgroundOpen"
         class="text-sm text-muted-foreground"
       >
-        Chat and image generation
+        Chat, image, and video generation
       </span>
     </button>
 
@@ -60,6 +61,9 @@ const playgroundTab = ref('chat')
           <TabsTrigger value="image">
             Image generation
           </TabsTrigger>
+          <TabsTrigger value="video">
+            Video generation
+          </TabsTrigger>
         </TabsList>
         <TabsContent value="chat">
           <ChatPlayground
@@ -69,6 +73,12 @@ const playgroundTab = ref('chat')
         </TabsContent>
         <TabsContent value="image">
           <ImagePlayground
+            :project-id="projectId"
+            :endpoint-token="endpointToken"
+          />
+        </TabsContent>
+        <TabsContent value="video">
+          <VideoPlayground
             :project-id="projectId"
             :endpoint-token="endpointToken"
           />

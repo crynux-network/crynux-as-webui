@@ -420,14 +420,14 @@ Further account APIs MUST follow the same `V1Client` + module class pattern.
 | `lib/referral.js` | Invite code storage and referral display helpers |
 | `views/ProjectListView.vue` | Project list and create flow |
 | `components/projects/ProjectListItem.vue` | Project list card; Failed day count uses red when `elevated_recent_failure_rate` is true, otherwise muted gray |
-| `components/stats/AccountUsageStats.vue` | Account usage summary cards (Requests, Input tokens, Output tokens, Images, Credits used, Success rate) and Requests/Credits charts from `GET /v1/account/stats` |
-| `views/ProjectDetailView.vue` | Project detail, Cost Level (including Provider min reference markers), Playground, Usage charts, Recent Requests, reset key, delete |
-| `components/projects/ProjectPlaygroundSection.vue` | Collapsible Playground shell with Chat and Image tabs |
-| `components/projects/playground/*` | Chat and Image generation Playground panels |
-| `components/stats/ProjectUsageSection.vue` | Project usage charts and Top Models table; Tokens & Images chart uses dual Y-axes |
+| `components/stats/AccountUsageStats.vue` | Account usage summary cards (Requests, Input tokens, Output tokens, Images, Videos, Credits used, Success rate) and Requests/Credits charts from `GET /v1/account/stats` |
+| `views/ProjectDetailView.vue` | Project detail, Cost Level (including Provider min reference markers and Chat/Image/Video pricing example tabs), Playground, Usage charts, Recent Requests, reset key, delete |
+| `components/projects/ProjectPlaygroundSection.vue` | Collapsible Playground shell with Chat, Image, and Video tabs |
+| `components/projects/playground/*` | Chat, Image, and Video generation Playground panels |
+| `components/stats/ProjectUsageSection.vue` | Project usage charts and Top Models table; Tokens, Images & Videos chart uses dual Y-axes |
 | `components/stats/UsageLineChart.vue` | SVG line chart; optional per-series `yAxis` of `left` or `right` for dual-axis plots, with optional outer `leftAxisLabel` / `rightAxisLabel` titles |
 | `components/stats/ProjectRecentRequestsSection.vue` | Project recent in-progress and finished request list |
-| `components/stats/UsageWorkloadCell.vue` | Compact Chat token or Image workload / image-count cell |
+| `components/stats/UsageWorkloadCell.vue` | Compact Chat token, Image workload / image-count, or Video workload / video-count cell |
 | `components/stats/UsageModelCell.vue` | Model id with quantization label and component repos |
 | `config.example.json` | Committed template for `config.json` |
 | `config.json` | Local `as_url`, `discord_url`, `networks` (gitignored) |

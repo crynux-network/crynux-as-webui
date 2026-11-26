@@ -41,6 +41,10 @@ export function projectRawTaskImageResultUrl(endpointToken) {
   return `${projectRawTaskStatusUrl(endpointToken)}/images/:index`
 }
 
+export function projectRawTaskVideoResultUrl(endpointToken) {
+  return `${projectRawTaskStatusUrl(endpointToken)}/video`
+}
+
 export function projectRawTaskBatchCreateUrl(endpointToken) {
   return `${projectRawTaskCreateUrl(endpointToken)}/batch`
 }
@@ -63,6 +67,10 @@ export function projectChatModelsUrl(endpointToken) {
 
 export function projectImageModelsUrl(endpointToken) {
   return `${projectModelsUrl(endpointToken)}/image`
+}
+
+export function projectVideoModelsUrl(endpointToken) {
+  return `${projectModelsUrl(endpointToken)}/video`
 }
 
 export const PROJECT_API_DOCS = {

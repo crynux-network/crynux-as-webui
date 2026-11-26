@@ -34,6 +34,7 @@ const metrics = computed(() => {
       { label: 'Input tokens', value: '0', exact: '0' },
       { label: 'Output tokens', value: '0', exact: '0' },
       { label: 'Images', value: '0', exact: '0' },
+      { label: 'Videos', value: '0', exact: '0' },
       { label: 'Credits used', value: '0', exact: '0' },
       { label: 'Success rate', value: '0%', exact: '0%' },
     ]
@@ -58,6 +59,11 @@ const metrics = computed(() => {
       label: 'Images',
       value: formatCompactNumber(data.image_count),
       exact: formatExactNumber(data.image_count),
+    },
+    {
+      label: 'Videos',
+      value: formatCompactNumber(data.video_count),
+      exact: formatExactNumber(data.video_count),
     },
     {
       label: 'Credits used',
@@ -143,7 +149,7 @@ onMounted(() => {
     </div>
 
     <template v-else>
-      <div class="mt-2 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+      <div class="mt-2 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-7">
         <div
           v-for="metric in metrics"
           :key="metric.label"

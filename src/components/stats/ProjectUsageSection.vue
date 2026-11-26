@@ -73,6 +73,7 @@ function mapTokenPoints(series, range) {
     prompt_tokens: Number(point.prompt_tokens || 0),
     completion_tokens: Number(point.completion_tokens || 0),
     image_count: Number(point.image_count || 0),
+    video_count: Number(point.video_count || 0),
     complete: Boolean(point.complete),
     label: formatStatsAxisTime(point.timestamp, range),
     tooltipLabel: formatStatsTooltipTime(point.timestamp, range),
@@ -271,7 +272,7 @@ onMounted(() => {
 
       <div class="min-w-0 rounded-lg border border-border bg-muted/30 px-4 pt-4 pb-2">
         <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
-          <div class="text-sm font-medium">Tokens & Images</div>
+          <div class="text-sm font-medium">Tokens, Images & Videos</div>
           <Select v-model="tokenRange">
             <SelectTrigger class="w-[140px]">
               <SelectValue placeholder="Range" />
@@ -293,7 +294,7 @@ onMounted(() => {
           :points="tokenPoints"
           :x-count="tokenSeriesPointCount"
           left-axis-label="Tokens"
-          right-axis-label="Images"
+          right-axis-label="Images & Videos"
           :series="[
             {
               key: 'prompt_tokens',
@@ -314,6 +315,13 @@ onMounted(() => {
               label: 'Images',
               color: 'var(--chart-5)',
               fill: 'var(--chart-5)',
+              yAxis: 'right',
+            },
+            {
+              key: 'video_count',
+              label: 'Videos',
+              color: 'var(--chart-3)',
+              fill: 'var(--chart-3)',
               yAxis: 'right',
             },
           ]"
@@ -388,7 +396,7 @@ onMounted(() => {
             <tbody>
               <tr
                 v-for="item in modelStats.models"
-                :key="`${item.rank}-${item.model_cache_hash || ''}-${item.execution_dtype || ''}-${item.model || ''}`"
+                :key="`${item.rank}-${item.model_cache_hash || ''}-${item.dtype || ''}-${item.model || ''}`"
                 class="border-t border-border"
               >
                 <td class="px-4 py-3">
@@ -410,6 +418,7 @@ onMounted(() => {
                     :prompt-tokens="item.prompt_tokens"
                     :completion-tokens="item.completion_tokens"
                     :image-count="item.image_count"
+                    :video-count="item.video_count"
                     variant="top-models"
                   />
                 </td>

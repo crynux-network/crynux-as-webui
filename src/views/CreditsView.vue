@@ -647,6 +647,11 @@ onMounted(() => {
                     :image-height="charge.image_height"
                     :image-steps="charge.image_steps"
                     :image-count="charge.image_count"
+                    :video-width="charge.video_width"
+                    :video-height="charge.video_height"
+                    :video-num-frames="charge.video_num_frames"
+                    :video-steps="charge.video_steps"
+                    :video-count="charge.video_count"
                     variant="request"
                   />
                 </td>

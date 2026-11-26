@@ -236,8 +236,8 @@ function buildTaskArgs(messageList) {
     },
     quantization_config: selected.quantization_config ?? null,
   }
-  if (selected.execution_dtype) {
-    args.dtype = selected.execution_dtype
+  if (selected.dtype) {
+    args.dtype = selected.dtype
   }
   return args
 }

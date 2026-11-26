@@ -21,7 +21,7 @@ import {
 import {
   catalogToModelSelection,
   isProviderModel,
-  modelExecutionDtype,
+  modelDtype,
   modelQuantizationConfig,
   modelReplacedComponents,
   modelSelectionKey,
@@ -45,7 +45,8 @@ const props = defineProps({
   mode: {
     type: String,
     required: true,
-    validator: (value) => value === 'chat' || value === 'image',
+    validator: (value) =>
+      value === 'chat' || value === 'image' || value === 'video',
   },
   disabled: {
     type: Boolean,
@@ -64,6 +65,8 @@ const catalogTab = ref(TAB_OPEN_SOURCE)
 const query = ref('')
 const customVram = ref(String(DEFAULT_CUSTOM_VRAM))
 const customError = ref('')
+
+const showProviderTab = computed(() => props.mode !== 'video')
 
 const openSourceModels = computed(() =>
   props.models.filter((model) => !isProviderModel(model)),
@@ -92,7 +95,7 @@ const filteredModels = computed(() => {
             id.includes(q) || source.includes(q) || ownedBy.includes(q)
           )
         }
-        const dtype = modelExecutionDtype(model)
+        const dtype = modelDtype(model)
         const quantLabel = quantizationTagLabel(
           modelQuantizationConfig(model),
         ).toLowerCase()
@@ -205,10 +208,11 @@ function confirmCustomModel() {
     owned_by: 'crynux',
     min_vram: vram,
     on_disk_node_count: 0,
-    execution_dtype: '',
+    dtype: '',
     quantization_config: null,
     components: null,
     lora: null,
+    loras: null,
     isCustom: true,
   })
   open.value = false
@@ -253,15 +257,22 @@ function openPicker() {
       <DialogContent class="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Select model</DialogTitle>
-          <DialogDescription>
+          <DialogDescription v-if="showProviderTab">
             Choose an open-source Crynux model or a Provider model. Custom
             Hugging Face ids are available under Open source. URLs are not
             allowed.
           </DialogDescription>
+          <DialogDescription v-else>
+            Choose an open-source Crynux model or enter a custom Hugging Face
+            id. URLs are not allowed.
+          </DialogDescription>
         </DialogHeader>
 
         <div class="grid gap-3">
-          <Tabs v-model="catalogTab">
+          <Tabs
+            v-if="showProviderTab"
+            v-model="catalogTab"
+          >
             <TabsList
               variant="line"
               class="w-full"

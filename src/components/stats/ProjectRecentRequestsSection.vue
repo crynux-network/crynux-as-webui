@@ -205,6 +205,11 @@ watch(() => props.projectId, loadRequests)
                 :image-height="request.image_height"
                 :image-steps="request.image_steps"
                 :image-count="request.image_count"
+                :video-width="request.video_width"
+                :video-height="request.video_height"
+                :video-num-frames="request.video_num_frames"
+                :video-steps="request.video_steps"
+                :video-count="request.video_count"
                 variant="request"
               />
             </td>

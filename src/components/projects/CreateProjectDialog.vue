@@ -61,7 +61,7 @@ async function onSubmit() {
       <DialogHeader>
         <DialogTitle>Create project</DialogTitle>
         <DialogDescription>
-          Creates a project with a private LLM endpoint and a one-time API key.
+          Creates a project with a private API endpoint and a one-time API key.
         </DialogDescription>
       </DialogHeader>
 

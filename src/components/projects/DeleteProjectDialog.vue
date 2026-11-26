@@ -60,7 +60,7 @@ async function onConfirm() {
           <span class="font-medium text-foreground">
             {{ projectName || 'this project' }}
           </span>
-          permanently? The private LLM endpoint and API key stop working
+          permanently? The private API endpoint and API key stop working
           immediately. This cannot be undone.
         </AlertDialogDescription>
       </AlertDialogHeader>

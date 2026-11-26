@@ -53,6 +53,58 @@ res = client.chat.completions.create(
 print(res)`,
   },
   {
+    id: 'video',
+    label: 'Video',
+    title: 'Video Generation at Scale',
+    points: [
+      {
+        title: 'One API, All Models',
+        body: 'Run the leading open video models through one API — Wan 2.2, HunyuanVideo, LTX-Video, CogVideoX, and more. Use the same request format for every model; change only the model name to switch.',
+      },
+      {
+        title: 'Parallel Generation at Scale',
+        body: 'Fan out many video jobs in one go and run them across the GPU pool in parallel — generate a batch of clips without waiting on a single machine.',
+      },
+      {
+        title: 'Components and Quantization',
+        body: 'Swap transformers, VAEs, and text encoders, attach community Video LoRAs, and use quantization such as bitsandbytes NF4 or GGUF to fit large models onto more GPUs.',
+      },
+    ],
+    language: 'python',
+    code: `API = "https://YOUR_CRYNUX_AS_URL/api/YOUR_ENDPOINT_TOKEN/v1"
+HEADERS = {"Authorization": "Bearer YOUR_API_KEY"}
+
+# Create returns immediately — the job runs on the GPU pool
+task_id = requests.post(f"{API}/inference_tasks", headers=HEADERS, json={
+    "task_type": 3,
+    "task_args": json.dumps({
+        "base_model": {"name": "Wan-AI/Wan2.2-T2V-A14B-Diffusers"},
+        "prompt": "a red fox running through deep snow",
+        # Community components, LoRAs, and quantization
+        "components": {"transformer": {"repo": "org/finetuned-wan"}},
+        "loras": [{"model": "org/cinematic-lora"}],
+        "quantization_config": {
+            "quant_method": "bitsandbytes",
+            "load_in_4bit": True,
+        },
+    }),
+}).json()["data"]["id"]
+
+# Poll until the job finishes
+while True:
+    status = requests.get(
+        f"{API}/inference_tasks/{task_id}",
+        headers=HEADERS,
+    ).json()["data"]["status"]
+    if status in ("success", "failed"):
+        break
+    time.sleep(5)
+
+# Download the MP4
+mp4 = requests.get(f"{API}/inference_tasks/{task_id}/video", headers=HEADERS)
+open(f"{task_id}.mp4", "wb").write(mp4.content)`,
+  },
+  {
     id: 'image',
     label: 'Image',
     title: 'OpenAI-Compatible Image API',
@@ -152,20 +204,6 @@ with open("input.png", "rb") as image_file:
     "checkpoint": null,
     "version": "2.1.0"
 }`,
-  },
-  {
-    id: 'video',
-    label: 'Video',
-    title: 'Video Generation is on the way',
-    points: [
-      {
-        title: '',
-        body: 'Our team is hard at work building a powerful, decentralized video generation service. Please check back for future updates!',
-        nowrap: true,
-      },
-    ],
-    language: null,
-    code: null,
   },
 ]
 
@@ -277,7 +315,7 @@ export const useCases = [
   {
     title: 'Synthetic Data Generation',
     items: [
-      'Create millions of diverse text and image samples.',
+      'Create millions of diverse text, image, and video samples.',
       'Craft the perfect dataset to overcome data scarcity.',
       'Fuel the next generation of smarter, unbiased AI.',
     ],

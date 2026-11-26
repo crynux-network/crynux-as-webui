@@ -256,8 +256,8 @@ function buildTaskArgs() {
       guidance_scale: 7,
     },
   }
-  if (selected.execution_dtype) {
-    args.dtype = selected.execution_dtype
+  if (selected.dtype) {
+    args.dtype = selected.dtype
   }
   if (selected.quantization_config != null) {
     args.quantization_config = selected.quantization_config
