@@ -25,6 +25,8 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import ApiKeyRevealDialog from '@/components/projects/ApiKeyRevealDialog.vue'
 import DeleteProjectDialog from '@/components/projects/DeleteProjectDialog.vue'
+import McpInstallPanel from '@/components/projects/McpInstallPanel.vue'
+import { MCP_PANEL_INTRO, MCP_PANEL_TITLE } from '@/content/mcp-copy'
 import RenameProjectDialog from '@/components/projects/RenameProjectDialog.vue'
 import ResetApiKeyDialog from '@/components/projects/ResetApiKeyDialog.vue'
 import CostLevelRangeBar from '@/components/projects/CostLevelRangeBar.vue'
@@ -173,6 +175,7 @@ const resetOpen = ref(false)
 const renameOpen = ref(false)
 const costLevelOpen = ref(false)
 const apiEndpointsOpen = ref(false)
+const mcpOpen = ref(false)
 const apiGuideTab = ref('chat_completions')
 
 const projectId = computed(() => route.params.id)
@@ -236,7 +239,7 @@ const apiGuideItems = computed(() => {
     },
     {
       id: 'raw_task',
-      label: 'Raw Task',
+      label: 'Raw Task (Text, Image, and Video)',
       endpoints: [
         {
           id: 'raw_task_create',
@@ -1311,7 +1314,7 @@ onUnmounted(() => {
                     </p>
                   </div>
 
-                  <div class="grid gap-3">
+                  <div v-if="item.endpoints.length" class="grid gap-3">
                     <div
                       v-for="endpoint in item.endpoints"
                       :key="endpoint.id"
@@ -1353,7 +1356,11 @@ onUnmounted(() => {
                     </div>
                   </div>
 
-                  <p class="mt-4 text-sm leading-relaxed text-muted-foreground">
+                  <p
+                    v-if="item.description"
+                    class="text-sm leading-relaxed text-muted-foreground"
+                    :class="item.endpoints.length ? 'mt-4' : undefined"
+                  >
                     {{ item.description }}
                   </p>
 
@@ -1376,6 +1383,36 @@ onUnmounted(() => {
                 </div>
               </TabsContent>
             </Tabs>
+          </div>
+        </div>
+
+        <div class="mt-6 border-t border-border pt-5">
+          <button
+            type="button"
+            class="flex w-full items-center justify-between gap-3 text-left"
+            :aria-expanded="mcpOpen"
+            :aria-label="mcpOpen ? 'Hide MCP' : 'Show MCP'"
+            @click="mcpOpen = !mcpOpen"
+          >
+            <div class="min-w-0">
+              <h2 class="text-sm font-semibold tracking-tight text-foreground">
+                {{ MCP_PANEL_TITLE }}
+              </h2>
+              <p class="mt-1 text-sm text-muted-foreground">
+                {{ MCP_PANEL_INTRO }}
+              </p>
+            </div>
+            <ChevronDown
+              class="size-5 shrink-0 text-muted-foreground transition-transform"
+              :class="mcpOpen ? 'rotate-180' : 'rotate-0'"
+            />
+          </button>
+
+          <div v-if="mcpOpen" class="mt-6">
+            <McpInstallPanel
+              :endpoint-token="endpointToken"
+              :show-heading="false"
+            />
           </div>
         </div>
       </section>
@@ -2163,6 +2200,7 @@ onUnmounted(() => {
     <ApiKeyRevealDialog
       v-model:open="revealOpen"
       :api-key="revealedApiKey"
+      :endpoint-token="endpointToken"
       @done="onRevealDone"
     />
     <DeleteProjectDialog

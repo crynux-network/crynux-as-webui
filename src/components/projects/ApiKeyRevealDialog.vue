@@ -11,12 +11,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import McpInstallPanel from '@/components/projects/McpInstallPanel.vue'
 import { copyText } from '@/lib/project-ui'
 
 const open = defineModel('open', { type: Boolean, default: false })
 
 const props = defineProps({
   apiKey: { type: String, default: '' },
+  endpointToken: { type: String, default: '' },
 })
 
 const emit = defineEmits(['done'])
@@ -66,7 +68,7 @@ function onClose() {
 
 <template>
   <Dialog v-model:open="open">
-    <DialogContent class="sm:max-w-md" :show-close-button="false">
+    <DialogContent class="sm:max-w-xl" :show-close-button="false">
       <DialogHeader>
         <DialogTitle>API key</DialogTitle>
         <DialogDescription>
@@ -94,6 +96,13 @@ function onClose() {
           <Copy v-else class="size-4" />
         </Button>
       </div>
+
+      <McpInstallPanel
+        :endpoint-token="endpointToken"
+        :api-key="apiKey"
+        :include-api-key-in-snippets="true"
+        :as-quick-option="true"
+      />
 
       <DialogFooter>
         <Button size="sm" @click="onClose">I have saved the key</Button>

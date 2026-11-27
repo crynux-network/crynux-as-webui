@@ -1,0 +1,48 @@
+{
+  "name": "crynux-as-mcp",
+  "version": "0.1.0",
+  "description": "Local MCP stdio server for the Crynux AS Raw Task API: create tasks, read LLM results, and save LLM, Image, and Video results to local files.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "bin": {
+    "crynux-as-mcp": "dist/cli.js"
+  },
+  "exports": {
+    ".": "./dist/server.js",
+    "./cli": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "guides",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "check": "tsc -p tsconfig.json --noEmit",
+    "prepublishOnly": "npm run build"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/crynux-network/crynux-as-webui.git",
+    "directory": "mcp/stdio"
+  },
+  "keywords": [
+    "mcp",
+    "crynux",
+    "model-context-protocol"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0"
+  }
+}

@@ -20,6 +20,7 @@ const projectsReady = ref(false)
 const createOpen = ref(false)
 const revealOpen = ref(false)
 const revealedApiKey = ref('')
+const revealedEndpointToken = ref('')
 const createdProjectId = ref(null)
 const queueConfig = ref(null)
 
@@ -71,12 +72,14 @@ function openProject(project) {
 function onCreated(project) {
   createdProjectId.value = project.id
   revealedApiKey.value = project.api_key
+  revealedEndpointToken.value = project.endpoint_token || ''
   revealOpen.value = true
   loadProjects()
 }
 
 function onRevealDone() {
   revealedApiKey.value = ''
+  revealedEndpointToken.value = ''
   if (createdProjectId.value != null) {
     const id = createdProjectId.value
     createdProjectId.value = null
@@ -133,6 +136,7 @@ onMounted(() => {
     <ApiKeyRevealDialog
       v-model:open="revealOpen"
       :api-key="revealedApiKey"
+      :endpoint-token="revealedEndpointToken"
       @done="onRevealDone"
     />
   </div>

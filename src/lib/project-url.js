@@ -1,8 +1,16 @@
 import v1 from '@/api/v1/v1'
 
-export function projectLlmBaseUrl(endpointToken) {
+function projectApiRoot(endpointToken) {
   const base = v1.getBaseURL().replace(/\/$/, '')
-  return `${base}/api/${endpointToken}/v1`
+  return `${base}/api/${endpointToken}`
+}
+
+export function projectLlmBaseUrl(endpointToken) {
+  return `${projectApiRoot(endpointToken)}/v1`
+}
+
+export function projectMcpUrl(endpointToken) {
+  return `${projectApiRoot(endpointToken)}/mcp`
 }
 
 export function projectChatCompletionsUrl(endpointToken) {
@@ -84,4 +92,5 @@ export const PROJECT_API_DOCS = {
     'https://docs.crynux.io/application-development/execute-tasks',
   models:
     'https://docs.crynux.io/application-development/how-to-run-llm-using-crynux-network/supported-models',
+  mcp: '',
 }

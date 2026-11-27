@@ -1,0 +1,76 @@
+name: Publish MCP
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release version for crynux-as-mcp, for example 1.2.3
+        required: true
+        type: string
+
+concurrency:
+  group: publish-mcp
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - name: Validate version
+        run: |
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "version must be a plain semver such as 1.2.3" >&2
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      - name: Set stdio version
+        run: node mcp/scripts/set-release-version.mjs "$VERSION" stdio
+
+      - name: Install stdio dependencies
+        working-directory: mcp/stdio
+        run: npm install
+
+      - name: Build stdio
+        working-directory: mcp/stdio
+        run: npm run build
+
+      - name: Publish stdio to npm
+        working-directory: mcp/stdio
+        run: npm publish --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - name: Wait for the published package
+        run: |
+          for attempt in $(seq 1 30); do
+            if npm view "crynux-as-mcp@$VERSION" version > /dev/null 2>&1; then
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "crynux-as-mcp@$VERSION is not visible on the npm registry" >&2
+          exit 1
+
+      - name: Update WebUI download config
+        run: node mcp/scripts/set-release-version.mjs "$VERSION" webui
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add mcp/stdio/package.json mcp/stdio/package-lock.json \
+            src/content/mcp-downloads.js
+          git commit -m "Release crynux-as-mcp $VERSION"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
