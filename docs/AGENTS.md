@@ -38,13 +38,11 @@ When updating documentation files:
    - Logical relationship with existing sections
    - Document flow and narrative
    - Where readers would naturally expect to find the information
-3. Integrate new content naturally into existing sections when possible:
-   - Add as a paragraph within a relevant section
-   - Extend an existing list or table
-   - Add as a subsection under an appropriate parent section
-   - Distribute across multiple sections if a feature affects different parts of the document
+3. Integrate new content into the dedicated normative section that owns the topic
 4. Do NOT simply create a new top-level section and place all new content there
 5. Only create a new section if the topic is truly distinct from all existing content
+6. Do NOT introduce a new feature by appending it to an example list, an illustrative phrase, an index blurb, an overview paragraph, or any other summary-style text. Write the full contract in the dedicated document or section that owns the topic. Update a summary or index line only when that line's own wording must change to stay accurate, and keep it as a short pointer rather than a growing feature catalog
+7. Overview paragraphs and document introductions MUST describe the document's own scope. They MUST NOT list every related specialty document or restate specialty-topic rules. Link to a dedicated document only when the reader needs that pointer to navigate, and keep the pointer short
 
 Write documentation as a specification.
 

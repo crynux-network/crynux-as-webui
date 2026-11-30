@@ -25,3 +25,6 @@ src/config.json
 *.njsproj
 *.sln
 *.sw?
+
+# Local homepage asset work (sources, edit scripts, QA crops)
+home-asset-scratch/

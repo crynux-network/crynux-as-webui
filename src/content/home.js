@@ -12,47 +12,6 @@ export const socialLinks = [
 
 export const serviceTabs = [
   {
-    id: 'llm',
-    label: 'LLM',
-    title: 'OpenAI-Compatible LLM API',
-    points: [
-      {
-        title: 'Seamless Integration',
-        body: 'Integrate powerful LLMs with minimal effort using the familiar OpenAI library.',
-      },
-      {
-        title: 'One API, All Models',
-        body: 'Call OpenAI, Anthropic, Google, and Hugging Face open-source models through the same OpenAI-compatible API.',
-      },
-      {
-        title: 'Async Multi-Task Processing',
-        body: 'Run long-running and high-concurrency workloads asynchronously with the OpenAI Responses API.',
-      },
-    ],
-    language: 'python',
-    code: `from openai import OpenAI
-
-client = OpenAI(
-    base_url="https://YOUR_CRYNUX_AS_URL",
-    api_key="YOUR_API_KEY",
-    timeout=180,
-    max_retries=1,
-)
-
-res = client.chat.completions.create(
-    model="Qwen/Qwen2.5-7B",
-    messages=[
-        {
-            "role": "user",
-            "content": "What is the capital of France?",
-        },
-    ],
-    stream=False
-)
-
-print(res)`,
-  },
-  {
     id: 'video',
     label: 'Video',
     title: 'Video Generation at Scale',
@@ -71,7 +30,7 @@ print(res)`,
       },
     ],
     language: 'python',
-    code: `API = "https://YOUR_CRYNUX_AS_URL/api/YOUR_ENDPOINT_TOKEN/v1"
+    code: `API = "https://YOUR_CRYNUX_AS_URL"
 HEADERS = {"Authorization": "Bearer YOUR_API_KEY"}
 
 # Create returns immediately — the job runs on the GPU pool
@@ -151,6 +110,47 @@ with open("input.png", "rb") as image_file:
     )`,
   },
   {
+    id: 'llm',
+    label: 'LLM',
+    title: 'OpenAI-Compatible LLM API',
+    points: [
+      {
+        title: 'Seamless Integration',
+        body: 'Integrate powerful LLMs with minimal effort using the familiar OpenAI library.',
+      },
+      {
+        title: 'One API, All Models',
+        body: 'Call OpenAI, Anthropic, Google, and Hugging Face open-source models through the same OpenAI-compatible API.',
+      },
+      {
+        title: 'Async Multi-Task Processing',
+        body: 'Run long-running and high-concurrency workloads asynchronously with the OpenAI Responses API.',
+      },
+    ],
+    language: 'python',
+    code: `from openai import OpenAI
+
+client = OpenAI(
+    base_url="https://YOUR_CRYNUX_AS_URL",
+    api_key="YOUR_API_KEY",
+    timeout=180,
+    max_retries=1,
+)
+
+res = client.chat.completions.create(
+    model="Qwen/Qwen2.5-7B",
+    messages=[
+        {
+            "role": "user",
+            "content": "What is the capital of France?",
+        },
+    ],
+    stream=False
+)
+
+print(res)`,
+  },
+  {
     id: 'training',
     label: 'Training',
     title: 'Image Model Customization',
@@ -204,6 +204,75 @@ with open("input.png", "rb") as image_file:
     "checkpoint": null,
     "version": "2.1.0"
 }`,
+  },
+]
+
+export const usageScenes = [
+  {
+    id: 'ai_native',
+    label: 'MCP tools for desktop AI',
+    title: 'Create\u00A0Videos\u00A0and\u00A0Images Directly\u00A0in\u00A0Your\u00A0Desktop\u00A0AI\u00A0App',
+    points: [
+      {
+        title: 'MCP tools for seamless integration',
+        body: 'Connect your desktop AI app to Crynux over MCP — paste a few lines of config, then start creating right away.',
+      },
+      {
+        title: 'Built-in guides',
+        body: 'Built-in guides teach your AI how to pick models and control generation parameters, so you never have to manage those details.',
+      },
+      {
+        title: 'Works with mainstream desktop AI apps',
+        body: 'Use Claude Desktop, ChatGPT, and other everyday AI apps that support MCP.',
+      },
+      {
+        title: 'Lower cost for video and image',
+        body: 'Generate videos and images at a lower cost on the decentralized GPU network of Crynux.',
+      },
+    ],
+    visual: {
+      type: 'image',
+      src: '/home/claude-desktop-mcp-crynux.webp',
+      alt: 'Claude Desktop chat calling Crynux MCP tools to generate a mountain sunrise video',
+      wide: true,
+      windowChrome: true,
+    },
+  },
+  {
+    id: 'drop_in',
+    label: 'Cheaper OpenAI-compatible endpoint',
+    title: 'OpenAI\u2011Compatible Chat\u00A0&\u00A0Image\u00A0Endpoint',
+    points: [
+      {
+        title: 'Switch Endpoint in One Line',
+        body: 'Keep your existing OpenAI-compatible client. Replace only the Base URL and API key, then keep calling models the same way.',
+      },
+      {
+        title: 'Same Models, Much Cheaper',
+        body: 'Use the same models from OpenAI, Anthropic, and Google — at a lower cost, thanks to spare quota shared by other users.',
+      },
+      {
+        title: 'More Open-Source Models, No Extra Setup',
+        body: 'Call popular open-source models through the same endpoint — Qwen, DeepSeek, Llama, and more.',
+      },
+    ],
+    visual: {
+      type: 'image',
+      src: '/home/claude-desktop-gateway-crynux.webp',
+      alt: 'Claude Desktop Configure third-party inference with Crynux Gateway base URL highlighted',
+      wide: true,
+      showProviders: true,
+    },
+  },
+  {
+    id: 'developer',
+    label: 'Full APIs for developers',
+    title: '',
+    points: [],
+    visual: {
+      type: 'developer',
+      tabs: serviceTabs,
+    },
   },
 ]
 

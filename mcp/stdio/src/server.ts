@@ -282,7 +282,7 @@ export function createServer(config: Config): McpServer {
     {
       description:
         costLevelGuideHint +
-        "Partially update project Cost Level. Provide at least one of cost_level_mode, priority_gwei, auto_queue_position, auto_max_credits_per_task. priority_gwei is Gwei and must be a positive multiple of 1000.",
+        "Partially update project Cost Level. Provide at least one of cost_level_mode, priority_gwei, auto_queue_position, auto_max_credits_per_task. priority_gwei is Gwei and must be a positive multiple of 1000. Do not call this tool unless the user explicitly authorizes changing Cost Level; without that authorization, only propose suggested settings.",
       inputSchema: {
         cost_level_mode: z.enum(["static", "auto"]).optional().describe("static or auto."),
         priority_gwei: z

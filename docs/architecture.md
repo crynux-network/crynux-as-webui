@@ -107,7 +107,7 @@ src/
 └── main.js
 ```
 
-Public homepage static assets live under `public/home/` (brand SVG and integration logos).
+Public homepage static assets live under `public/home/`.
 
 ---
 
@@ -132,6 +132,7 @@ Public homepage static assets live under `public/home/` (brand SVG and integrati
 
 - `/` is a full-screen public marketing page with no dashboard sidebar. `HomeView` owns a dedicated `h-full overflow-y-auto` scroll container so the homepage can scroll while `html`/`body`/`#app` remain `overflow-hidden` for the dashboard shell.
 - The public homepage is assembled from `components/home/*` sections and static copy in `content/home.js`. Header, Hero, and CTA actions call `useWalletConnect()` when the user is not authenticated, and navigate to Projects when authenticated.
+- `HomeServices` presents three usage scenes from `content/home.js` `usageScenes`: MCP tools for local AI clients (guides-driven use with a static desktop chat image), a cheaper OpenAI-compatible API (Base URL swap code sample plus provider strip), and full developer APIs (`serviceTabs` for LLM / Video / Image / Training). Scene navigation MUST use a three-segment story progress control with timed autoplay, click-to-select, pause on content hover, pause after a developer pill click, and no autoplay when `prefers-reduced-motion: reduce`. Developer pill UI lives in `HomeServiceDeveloperPanel.vue`.
 - Light and dark mode are shared across the homepage and dashboard. `lib/theme.js` resolves the theme from `localStorage` key `crynux-as-theme` or the system preference, applies the root `.dark` class, and is initialized before Vue mount in `index.html` and `main.js`. `ThemeToggle` appears in the homepage header and the dashboard sidebar.
 - `/dashboard/*` uses `DashboardLayout.vue`: fixed-width left sidebar (no vertical scroll) and a right main area that scrolls independently (`h-full` flex on a viewport-sized `html`/`body`/`#app` with `overflow-hidden`; main uses `flex-1 min-h-0 overflow-y-auto`). The document root MUST NOT scroll; only the main content area scrolls.
 - Dashboard page content MUST fill the full width of the right main area. `DashboardLayout` wraps `RouterView` in a full-width container with shared horizontal and vertical padding (`px-6 py-8`). Dashboard views MUST NOT center themselves with `mx-auto` or constrain the page to a max-width column.
@@ -409,8 +410,8 @@ Further account APIs MUST follow the same `V1Client` + module class pattern.
 | `components/projects/*` | Create, API key reveal, reset, rename, delete dialogs, and Playground |
 | `components/ui/sonner` | Global toast notifications via `vue-sonner` |
 | `views/HomeView.vue` | Public marketing homepage and wallet connect entry |
-| `components/home/*` | Homepage header, hero, services, interactive Cost Level pricing example, integrations, highlights, use cases, CTA, footer |
-| `content/home.js` | Homepage copy, links, and code samples |
+| `components/home/*` | Homepage header, hero, usage-scene services (`HomeServices`, `HomeServiceDeveloperPanel`), interactive Cost Level pricing example, integrations, highlights, use cases, CTA, footer |
+| `content/home.js` | Homepage copy, links, `usageScenes`, `serviceTabs`, and code samples |
 | `components/theme/ThemeToggle.vue` | Light/dark mode toggle |
 | `views/CreditsView.vue` | Balance, referral link, purchases, usage, and referrals history |
 | `views/EarnView.vue` | Shared API Keys, CNX earnings, call history, and withdrawals |

@@ -90,7 +90,14 @@ async function onCopy(field, text) {
 </script>
 
 <template>
-  <div class="grid gap-3">
+  <div
+    class="grid gap-3"
+    :class="
+      showHeading
+        ? 'rounded-xl border border-border bg-muted/30 p-4 sm:p-5'
+        : undefined
+    "
+  >
     <template v-if="showHeading">
       <h3 class="text-base font-semibold text-foreground">
         {{ panelTitle }}
