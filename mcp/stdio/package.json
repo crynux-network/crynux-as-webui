@@ -1,6 +1,6 @@
 {
   "name": "@crynux/crynux-as-mcp",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Crynux-AS MCP tools for desktop AI apps: generate images, videos, and text through built-in guides, without writing code or managing generation settings.",
   "license": "Apache-2.0",
   "type": "module",
