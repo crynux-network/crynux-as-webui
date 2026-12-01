@@ -41,7 +41,7 @@ jobs:
         run: npm install -g npm@^11.5.1
 
       - name: Set stdio version
-        run: node mcp/scripts/set-release-version.mjs "$VERSION" stdio
+        run: node mcp/scripts/set-release-version.mjs "$VERSION"
 
       - name: Install stdio dependencies
         working-directory: mcp/stdio
@@ -66,14 +66,10 @@ jobs:
           echo "@crynux/crynux-as-mcp@$VERSION is not visible on the npm registry" >&2
           exit 1
 
-      - name: Update WebUI download config
-        run: node mcp/scripts/set-release-version.mjs "$VERSION" webui
-
-      - name: Commit and push
+      - name: Commit published version
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add mcp/stdio/package.json mcp/stdio/package-lock.json \
-            src/content/mcp-downloads.js
+          git add mcp/stdio/package.json mcp/stdio/package-lock.json
           git commit -m "Release @crynux/crynux-as-mcp $VERSION"
           git push origin "HEAD:${GITHUB_REF_NAME}"

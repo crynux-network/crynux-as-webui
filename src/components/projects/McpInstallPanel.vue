@@ -1,5 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue'
+import hljs from 'highlight.js/lib/core'
+import json from 'highlight.js/lib/languages/json'
 import { Check, Copy } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -8,9 +10,11 @@ import {
   MCP_PANEL_TITLE,
   MCP_PANEL_TITLE_QUICK_OPTION,
 } from '@/content/mcp-copy'
-import { mcpDownloads } from '@/content/mcp-downloads'
 import { projectLlmBaseUrl, projectMcpUrl } from '@/lib/project-url'
 import { copyText } from '@/lib/project-ui'
+import 'highlight.js/styles/atom-one-dark.css'
+
+hljs.registerLanguage('json', json)
 
 const props = defineProps({
   endpointToken: { type: String, default: '' },
@@ -58,7 +62,7 @@ const generalConfig = computed(() =>
       mcpServers: {
         'crynux-as': {
           command: 'npx',
-          args: ['-y', mcpDownloads.npmPackage],
+          args: ['-y', '@crynux/crynux-as-mcp'],
           env: {
             CRYNUX_AS_BASE_URL:
               projectBaseUrl.value ||
@@ -71,6 +75,10 @@ const generalConfig = computed(() =>
     null,
     2,
   ),
+)
+
+const generalConfigHtml = computed(() =>
+  hljs.highlight(generalConfig.value, { language: 'json' }).value,
 )
 
 async function onCopy(field, text) {
@@ -129,12 +137,15 @@ async function onCopy(field, text) {
             class="grid gap-3 rounded-lg border border-border bg-background p-4"
           >
             <p class="text-sm text-muted-foreground">
-              Add this block to your client MCP config.
+              Add this block to your desktop AI app MCP config.
             </p>
             <div class="flex min-w-0 items-start gap-2">
               <pre
-                class="min-w-0 flex-1 overflow-x-auto rounded bg-muted/50 px-3 py-2 text-xs whitespace-pre-wrap break-all"
-              >{{ generalConfig }}</pre>
+                class="mcp-config-code min-w-0 flex-1 overflow-x-auto rounded-md border border-black/20 px-3 py-2 text-xs leading-relaxed"
+              ><code
+                  class="hljs block whitespace-pre-wrap break-all bg-transparent p-0"
+                  v-html="generalConfigHtml"
+                /></pre>
               <Button
                 variant="outline"
                 size="icon"
@@ -303,3 +314,14 @@ async function onCopy(field, text) {
       </Tabs>
   </div>
 </template>
+
+<style scoped>
+.mcp-config-code {
+  background: #282c34;
+  color: #abb2bf;
+}
+
+.mcp-config-code :deep(.hljs) {
+  background: transparent;
+}
+</style>
