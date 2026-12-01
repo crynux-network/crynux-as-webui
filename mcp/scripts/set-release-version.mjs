@@ -27,7 +27,7 @@ const targets = {
   webui() {
     const content = `export const mcpDownloads = {
   version: '${version}',
-  npmPackage: 'crynux-as-mcp',
+  npmPackage: '@crynux/crynux-as-mcp',
 }
 `
     writeFileSync(path.join(root, 'src/content/mcp-downloads.js'), content)

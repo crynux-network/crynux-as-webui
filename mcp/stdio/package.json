@@ -1,7 +1,7 @@
 {
-  "name": "crynux-as-mcp",
+  "name": "@crynux/crynux-as-mcp",
   "version": "0.1.0",
-  "description": "Local MCP stdio server for the Crynux AS Raw Task API: create tasks, read LLM results, and save LLM, Image, and Video results to local files.",
+  "description": "Crynux-AS MCP tools for desktop AI apps: generate images, videos, and text through built-in guides, without writing code or managing generation settings.",
   "license": "Apache-2.0",
   "type": "module",
   "bin": {

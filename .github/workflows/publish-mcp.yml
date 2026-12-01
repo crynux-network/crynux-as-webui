@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Release version for crynux-as-mcp, for example 1.2.3
+        description: Release version for @crynux/crynux-as-mcp, for example 1.2.3
         required: true
         type: string
 
@@ -55,12 +55,12 @@ jobs:
       - name: Wait for the published package
         run: |
           for attempt in $(seq 1 30); do
-            if npm view "crynux-as-mcp@$VERSION" version > /dev/null 2>&1; then
+            if npm view "@crynux/crynux-as-mcp@$VERSION" version > /dev/null 2>&1; then
               exit 0
             fi
             sleep 10
           done
-          echo "crynux-as-mcp@$VERSION is not visible on the npm registry" >&2
+          echo "@crynux/crynux-as-mcp@$VERSION is not visible on the npm registry" >&2
           exit 1
 
       - name: Update WebUI download config
@@ -72,5 +72,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add mcp/stdio/package.json mcp/stdio/package-lock.json \
             src/content/mcp-downloads.js
-          git commit -m "Release crynux-as-mcp $VERSION"
+          git commit -m "Release @crynux/crynux-as-mcp $VERSION"
           git push origin "HEAD:${GITHUB_REF_NAME}"
