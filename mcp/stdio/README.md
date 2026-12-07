@@ -38,9 +38,9 @@ Guides ship inside this package as MCP resources (`text/markdown`). Clients can 
 |-----|-------------|
 | `crynux://guides/raw-task` | MCP overview: workflow, model selection, what `vram-models` vs `task-args/*` contain, Cost Level pointer, and errors such as `model_not_ready`. |
 | `crynux://guides/cost-level` | Cost Level modes, fields, hints, create-time Credits estimate, and get/set tools. |
-| `crynux://guides/vram-models` | Model/quant picks by 24/32/80/96 GB and video T2V/I2V/FLF2V checkpoints. |
-| `crynux://guides/task-args/llm` | LLM TaskArgs field reference and complete example JSON per VRAM-tier pick. |
-| `crynux://guides/task-args/image` | Image TaskArgs field reference and complete example JSON per VRAM-tier pick. |
+| `crynux://guides/vram-models` | Which Chat, Image, and Video model and quant to use on 24/32/80/96 GB GPUs. |
+| `crynux://guides/task-args/llm` | LLM TaskArgs field reference and complete example JSON per VRAM-tier model. |
+| `crynux://guides/task-args/image` | Image TaskArgs field reference and complete example JSON per VRAM-tier model. |
 | `crynux://guides/task-args/video` | Video TaskArgs field reference and complete example JSON for T2V/I2V/FLF2V per VRAM tier. |
 
 Source markdown lives under `guides/` in this package (including `guides/prompts/` for prompt templates).
