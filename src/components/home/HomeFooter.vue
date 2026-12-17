@@ -1,6 +1,8 @@
 <script setup>
 import { Github, MessageCircle } from 'lucide-vue-next'
 import { navLinks, socialLinks } from '@/content/home'
+
+const currentYear = new Date().getFullYear()
 </script>
 
 <template>
@@ -16,7 +18,7 @@ import { navLinks, socialLinks } from '@/content/home'
           <span class="text-xl font-bold tracking-tight">Crynux AI Services</span>
         </div>
         <p class="mt-8 text-xs text-muted-foreground">
-          &copy;2025 Crynux AI Services. All rights reserved.
+          &copy; 2025-{{ currentYear }} Crynux AI Services. All rights reserved.
         </p>
       </div>
 

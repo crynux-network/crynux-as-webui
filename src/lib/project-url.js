@@ -1,6 +1,6 @@
 import v1 from '@/api/v1/v1'
 
-function projectApiRoot(endpointToken) {
+export function projectApiRoot(endpointToken) {
   const base = v1.getBaseURL().replace(/\/$/, '')
   return `${base}/api/${endpointToken}`
 }
@@ -9,8 +9,9 @@ export function projectLlmBaseUrl(endpointToken) {
   return `${projectApiRoot(endpointToken)}/v1`
 }
 
-export function projectMcpUrl(endpointToken) {
-  return `${projectApiRoot(endpointToken)}/mcp`
+export function projectMcpUrl(endpointToken, apiKey = '') {
+  const root = projectApiRoot(endpointToken)
+  return apiKey ? `${root}/${encodeURIComponent(apiKey)}/mcp` : `${root}/mcp`
 }
 
 export function projectChatCompletionsUrl(endpointToken) {
