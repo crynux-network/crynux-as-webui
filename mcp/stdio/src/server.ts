@@ -83,7 +83,7 @@ const createTaskShape = {
   task_args: z.string().describe("TaskArgs JSON string for the selected task_type."),
   task_type: taskTypeSchema.describe("0 Image, 1 LLM, or 3 Video."),
   min_vram: z.number().positive().optional().describe("Optional minimum VRAM in GB."),
-  queue_timeout: z.number().int().positive().optional().describe("Optional queue timeout in seconds."),
+  queue_timeout: z.number().int().positive().optional().describe("Optional positive integer seconds to wait for a node. Pair with project Cost Level based on budget and urgency. Omit for the Relay default."),
 };
 
 const idListJsonDescription = `JSON array of 1 to ${MAX_BATCH_SIZE} client_task_id numbers.`;
@@ -159,7 +159,7 @@ export function createServer(config: Config): McpServer {
       inputSchema: {
         tasks_json: z
           .string()
-          .describe("JSON array of create task objects with task_args, task_type, and optional min_vram and queue_timeout."),
+          .describe("JSON array of create task objects with task_args, task_type, and optional min_vram and queue_timeout. Pair each queue_timeout (positive integer seconds) with the project Cost Level based on budget and urgency."),
       },
     },
     ({ tasks_json }) =>
