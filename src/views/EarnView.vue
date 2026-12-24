@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { CircleCheck, CircleMinus, CircleOff, Plus, Timer } from 'lucide-vue-next'
+import { CircleCheck, CircleMinus, CircleOff, CirclePause, Plus, Timer } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -70,6 +70,12 @@ const confirmDescription = computed(() => {
   const label = key
     ? `${providerDisplayName(providers.value, key.service_provider)} ···${key.masked_suffix}`
     : 'this key'
+  if (confirmAction.value === 'enable' && key?.suspended) {
+    return [
+      `Enable ${label} and clear its suspension.`,
+      'Check that the key works with your provider first. Token limits still apply.',
+    ]
+  }
   if (confirmAction.value === 'enable') {
     return [
       `Enable ${label} for new task assignment.`,
@@ -399,12 +405,19 @@ onMounted(loadAll)
                   <TooltipProvider>
                     <Tooltip>
                       <TooltipTrigger as-child>
-                        <span class="inline-flex shrink-0">
+                        <span tabindex="0" class="inline-flex shrink-0 items-center gap-1">
                           <CircleMinus
                             v-if="keyStatusKind(key) === 'disabled'"
                             class="size-4"
                             aria-label="Disabled"
                           />
+                          <span
+                            v-else-if="keyStatusKind(key) === 'suspended'"
+                            class="inline-flex items-center gap-1 text-xs font-medium text-destructive"
+                          >
+                            <CirclePause class="size-4" aria-hidden="true" />
+                            Suspended
+                          </span>
                           <Timer
                             v-else-if="keyStatusKind(key) === 'cooldown'"
                             class="size-4 text-sky-600 dark:text-sky-400"
@@ -422,10 +435,19 @@ onMounted(loadAll)
                           />
                         </span>
                       </TooltipTrigger>
-                      <TooltipContent side="top">
-                        <template v-if="keyStatusKind(key) === 'disabled'">
+                      <TooltipContent side="top" class="max-w-72">
+                        <template v-if="!key.owner_enabled && key.suspended">
+                          Disabled. Enable this key to clear its suspension after
+                          checking it with your provider.
+                        </template>
+                        <template v-else-if="keyStatusKind(key) === 'disabled'">
                           Disabled. This key will not receive new tasks until you
                           enable it again.
+                        </template>
+                        <template v-else-if="keyStatusKind(key) === 'suspended'">
+                          AS stopped assigning tasks after repeated failures.
+                          Check the key with your provider, then disable and
+                          re-enable it here.
                         </template>
                         <template v-else-if="keyStatusKind(key) === 'cooldown'">
                           In cooldown until
