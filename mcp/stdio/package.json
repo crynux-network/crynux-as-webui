@@ -14,6 +14,7 @@
   "files": [
     "dist",
     "guides",
+    "task-versions.json",
     "README.md"
   ],
   "engines": {

@@ -2,6 +2,10 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+const taskVersions = JSON.parse(
+  readFileSync(new URL("../task-versions.json", import.meta.url), "utf8"),
+);
+
 export const GUIDE_URI_RAW_TASK = "crynux://guides/raw-task";
 export const GUIDE_URI_COST_LEVEL = "crynux://guides/cost-level";
 export const GUIDE_URI_VRAM_MODELS = "crynux://guides/vram-models";
@@ -33,7 +37,10 @@ export function readGuideByUri(uri: string): string {
   if (!file) {
     throw new Error(`unknown resource ${uri}`);
   }
-  return readFileSync(path.join(guidesRoot(), file), "utf8");
+  return readFileSync(path.join(guidesRoot(), file), "utf8")
+    .replaceAll("{{llm_version}}", taskVersions.llm)
+    .replaceAll("{{image_version}}", taskVersions.image)
+    .replaceAll("{{video_version}}", taskVersions.video);
 }
 
 export function renderPromptTemplate(name: string, userRequest: string): string {

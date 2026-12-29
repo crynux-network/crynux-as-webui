@@ -1,4 +1,5 @@
 <script setup>
+import taskVersions from '../../../../mcp/stdio/task-versions.json'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { toast } from 'vue-sonner'
 import { X } from 'lucide-vue-next'
@@ -291,7 +292,7 @@ function buildTaskArgs() {
   const selected = selectedModel.value
   const size = outputSize.value
   const args = {
-    version: '3.8.0',
+    version: taskVersions.video,
     base_model: {
       name: selected.id,
     },

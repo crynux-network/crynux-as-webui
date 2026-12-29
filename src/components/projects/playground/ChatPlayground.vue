@@ -1,4 +1,5 @@
 <script setup>
+import taskVersions from '../../../../mcp/stdio/task-versions.json'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { RefreshCw } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
@@ -218,7 +219,7 @@ function sleep(ms) {
 function buildTaskArgs(messageList) {
   const selected = selectedModel.value
   const args = {
-    version: '3.7.0',
+    version: taskVersions.llm,
     model: selected.id,
     messages: messageList.map(({ role, content }) => ({
       role,

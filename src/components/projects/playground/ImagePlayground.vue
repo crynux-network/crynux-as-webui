@@ -1,4 +1,5 @@
 <script setup>
+import taskVersions from '../../../../mcp/stdio/task-versions.json'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { toast } from 'vue-sonner'
 import ApiError from '@/api/api-error'
@@ -241,7 +242,7 @@ async function loadModels() {
 function buildTaskArgs() {
   const selected = selectedModel.value
   const args = {
-    version: '3.7.0',
+    version: taskVersions.image,
     base_model: {
       name: selected.id,
     },
