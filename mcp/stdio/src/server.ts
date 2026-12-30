@@ -41,6 +41,10 @@ async function run(fn: () => Promise<CallToolResult>): Promise<CallToolResult> {
   try {
     return await fn();
   } catch (error) {
+    if (error instanceof ApiError && error.body && typeof error.body === "object") {
+      const failure = (error.body as { error?: { code?: string } }).error;
+      if (failure?.code) return { ...jsonResult(error.body), isError: true };
+    }
     return errorResult(error instanceof Error ? error.message : String(error));
   }
 }
@@ -142,7 +146,7 @@ export function createServer(config: Config): McpServer {
           if (error instanceof ApiError && error.body && typeof error.body === "object") {
             const body = error.body as { error?: { code?: string }; client_task_id?: number };
             if (body.error?.code === "model_not_ready") {
-              return jsonResult({ error: error.message, client_task_id: body.client_task_id });
+              return jsonResult({ error: body.error, client_task_id: body.client_task_id });
             }
           }
           throw error;
